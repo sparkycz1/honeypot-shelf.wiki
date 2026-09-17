@@ -91,7 +91,7 @@ Settings → Checks & retention), and each user sees only their own last
 200 attempts at Notifications → Notification history — that page
 live-refreshes over WebSocket the moment a new attempt is logged for
 that user (see [Honeypot Management's "Live updates over
-WebSocket"](Honeypot-Management.md#small-but-worth-knowing)). "Send
+WebSocket"](Honeypot-Management#small-but-worth-knowing)). "Send
 test" fires one synthetic alert straight to a rule's current
 channel/target, against a real honeypot in its scope, bypassing
 rule-matching and debounce state entirely.

@@ -18,7 +18,7 @@ asks a handful of questions (timezone, whether to use the bundled Caddy
 reverse proxy and its domain/email, whether to add the optional VPN
 sidecar (`docker-compose.vpn.yml` — no provider/key/config asked here,
 that's all Settings → VPN once the app is running, see
-[Architecture](Architecture.md)'s "VPN connectivity" section), whether the
+[Architecture](Architecture)'s "VPN connectivity" section), whether the
 app's port should only accept local connections, the facts/reachability
 check intervals, event retention, the deploy-wide default UI language
 (`DEFAULT_LANGUAGE` — what a fresh account/anonymous request renders in;
@@ -36,7 +36,7 @@ Once it finishes, log in and create at least one `Company` and one
 `Honeypot` from the Companies/Honeypots pages (both superadmin-only) —
 nothing shows up on the Dashboard before that. Pin that honeypot's SSH
 host key and events start arriving automatically, no setup needed on the
-Pi itself — see [Honeypot Management](Honeypot-Management.md#-how-events-arrive-an-ssh-poll-nothing-pushed).
+Pi itself — see [Honeypot Management](Honeypot-Management#-how-events-arrive-an-ssh-poll-nothing-pushed).
 
 ## Manual setup
 
@@ -60,15 +60,15 @@ docker compose up -d --build
 `alembic/versions/` already ships the initial schema migration; the
 one-shot `migrate` service applies it automatically (`alembic upgrade
 head`) before `web`/`worker`/`beat` start. Need a new migration? See
-[Development.md](Development.md#adding-a-migration).
+[Development.md](Development#adding-a-migration).
 
 The app listens on `APP_PORT` (default `8080`, plain HTTP, all interfaces
 by default — meant to sit behind a TLS-terminating reverse proxy; set
 `APP_BIND_ADDRESS=127.0.0.1` in `.env` — no `docker-compose.yml` edit
 needed — or firewall the port off if you don't want that). Point your own
 nginx/Traefik/Caddy at it — see the reverse-proxy guides:
-[nginx](Reverse-Proxy-Nginx.md) · [Traefik](Reverse-Proxy-Traefik.md) ·
-[Caddy (standalone)](Reverse-Proxy-Caddy.md). Or use the **bundled Caddy**
+[nginx](Reverse-Proxy-Nginx) · [Traefik](Reverse-Proxy-Traefik) ·
+[Caddy (standalone)](Reverse-Proxy-Caddy). Or use the **bundled Caddy**
 (automatic HTTPS via Let's Encrypt): set `DOMAIN` and `ACME_EMAIL` in
 `.env`, point that domain's DNS at this host, open ports 80/tcp, 443/tcp
 and 443/udp, then
@@ -77,7 +77,7 @@ and 443/udp, then
 If a honeypot sits behind a NAT with no port forwarded to it, add
 `-f docker-compose.vpn.yml` too (combine freely with `docker-compose.caddy.yml`
 above) and connect either NetBird or WireGuard from Settings → VPN once
-the app is running — see [Architecture](Architecture.md)'s "VPN
+the app is running — see [Architecture](Architecture)'s "VPN
 connectivity" section for what this does, which of the two to pick, and
 why it's a separate container.
 
@@ -133,7 +133,7 @@ that.
 > ("Unexpected client data origin") and OIDC login the same way. Fixed by
 > `TRUSTED_PROXY_IPS` (`.env.example`, default `*`) — already on for every
 > setup above. See `app/core/proxy_headers.py` and
-> [Authentication & RBAC](Authentication-RBAC.md) for the full story.
+> [Authentication & RBAC](Authentication-RBAC) for the full story.
 >
 > **Audit log / rate limiter showing the proxy's IP instead of the real
 > client's?** A separate, off-by-default fix — `TRUST_FORWARDED_FOR`
@@ -220,7 +220,7 @@ from nothing on a fresh host:
 - `env.backup` — a copy of `.env`. In particular `ENCRYPTION_KEY`: every
   encrypted secret in the database (honeypot passwords/private keys,
   LDAP/OIDC client secrets, NetBird/WireGuard config, TOTP secrets — see
-  [Architecture](Architecture.md#secrets-at-rest)) is encrypted with it,
+  [Architecture](Architecture#secrets-at-rest)) is encrypted with it,
   so a database restored under a *different* key turns those permanently
   unreadable — no recovery after the fact, not even by hand. (Unlike
   debcontrol, Honeypot Shelf keeps no separate SSH identity volume to back
@@ -288,7 +288,7 @@ from — run `upgrade.sh` afterward if you need to move it forward.
 Every secret this app stores (honeypot passwords/private keys, LDAP/OIDC
 client secrets, NetBird/WireGuard config, TOTP secrets) has used
 AES-256-GCM since v0.17.0 — see
-[Architecture → FIPS alignment](Architecture.md#fips-alignment). A value
+[Architecture → FIPS alignment](Architecture#fips-alignment). A value
 encrypted by an older version is still read transparently forever
 (nothing breaks by doing nothing), but a deployment that would rather not
 carry any of the older AES-128 (Fernet) ciphertext going forward can
@@ -317,5 +317,5 @@ instead of being prompted (same reasoning as `create_admin.py`'s
 `HONEYPOTSHELF_ADMIN_PASSWORD` — it never shows up in a process listing the
 way a `--password` flag would).
 
-See [Development.md](Development.md) for running the test suite,
+See [Development.md](Development) for running the test suite,
 linting/type-checking, and adding a migration.

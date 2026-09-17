@@ -11,7 +11,7 @@ get in.
 
 ## 🌱 Provisioning a brand-new device
 
-[Initialize](Honeypot-Initialize.md) is the one write path that SSHes
+[Initialize](Honeypot-Initialize) is the one write path that SSHes
 into a device **with no `Honeypot` row at all** — everything else in
 `app/ssh/*` requires one first. With no prior host-key fingerprint to
 check, trust here is deliberately trust-on-first-use — the one
@@ -87,7 +87,7 @@ succeeds at runtime, just discarded on reboot. Debian/Ubuntu never show
 this section at all, and get no substitute for it — those releases
 typically aren't running off an SD card, so the whole reason this toggle
 exists doesn't apply. OpenCanary's log just goes to a plain persistent
-path instead there (see [Initialize](Honeypot-Initialize.md)'s own
+path instead there (see [Initialize](Honeypot-Initialize)'s own
 "Where OpenCanary's own log lives" section).
 
 **The OpenCanary module editor** is a category-by-category form over
@@ -143,7 +143,7 @@ honeypot side beyond a pinned host key. Backs the **Activity** tab.
 **"Online"/"offline"** is `last_seen_at` vs.
 `HONEYPOT_OFFLINE_AFTER_SECONDS`, deliberately separate from
 `is_reachable`/`last_ping_at` (a plain SSH-plane ping — see the note on
-[Home](Home.md)). A poll bumps `last_seen_at` on **any** successful
+[Home](Home)). A poll bumps `last_seen_at` on **any** successful
 contact with the log, not only when it found a real alert, so a quiet
 but healthy honeypot doesn't sit "offline" forever for lack of attacker
 traffic. The Monitoring tab's **"OpenCanary service"** panel is a third
@@ -153,7 +153,7 @@ round trip the CPU/RAM sample already makes.
 ## Three syslog targets, deliberately never mixed
 
 - **Global** (`app.audit_syslog`, Settings → Integrations) — every
-  `AuditLogEntry`. Never a honeypot alert. See [Audit Log](Audit-Log.md).
+  `AuditLogEntry`. Never a honeypot alert. See [Audit Log](Audit-Log).
 - **Per-company** — one target per `Company`, that company's own
   Integrations tab. An alert from a honeypot shared across companies
   goes to **every** one of its companies' own targets. Never an audit
@@ -173,7 +173,7 @@ and `wazuh/honeypotshelf_rules.xml` (repo root) ships one rule per
 OpenCanary module (rule ids `107000`-`107099`), plus a brute-force
 correlation rule for repeated SSH login attempts against the same
 honeypot from the same source IP — see
-[Audit Log](Audit-Log.md#forwarding-to-your-own-siem) for the same
+[Audit Log](Audit-Log#forwarding-to-your-own-siem) for the same
 ruleset's audit-side coverage.
 
 ## Settings → Checks & retention: database-backed, not `.env`

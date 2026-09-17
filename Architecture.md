@@ -9,10 +9,10 @@ a long single document doesn't get harder to search as this app grows:
 
 | Page | Covers |
 |---|---|
-| [🔐 Authentication & RBAC](Authentication-RBAC.md) | Login/sessions/TOTP/WebAuthn/OIDC, the company-membership RBAC model, Impersonate |
-| [🍯 Honeypot Management](Honeypot-Management.md) | Provisioning, VPN connectivity, the Config tab, the data model, how events arrive, syslog targets |
-| [📝 Audit Log](Audit-Log.md) | Hash-chain integrity, retention, export, SIEM forwarding |
-| [🔔 Notifications](Notifications.md) | Rules, scope, wording, the SSRF guard on webhooks |
+| [🔐 Authentication & RBAC](Authentication-RBAC) | Login/sessions/TOTP/WebAuthn/OIDC, the company-membership RBAC model, Impersonate |
+| [🍯 Honeypot Management](Honeypot-Management) | Provisioning, VPN connectivity, the Config tab, the data model, how events arrive, syslog targets |
+| [📝 Audit Log](Audit-Log) | Hash-chain integrity, retention, export, SIEM forwarding |
+| [🔔 Notifications](Notifications) | Rules, scope, wording, the SSRF guard on webhooks |
 
 ## 🧱 Stack
 
@@ -60,7 +60,7 @@ flowchart LR
 Unlike debcontrol's `Machine`, a `Honeypot` starts producing events with
 no forwarder or push setup on its side at all — `web`/`worker` reach out
 over SSH and read whatever's new in OpenCanary's own log. See
-[Honeypot Management](Honeypot-Management.md#-how-events-arrive-an-ssh-poll-nothing-pushed).
+[Honeypot Management](Honeypot-Management#-how-events-arrive-an-ssh-poll-nothing-pushed).
 
 ## 📂 Project structure
 
@@ -91,7 +91,7 @@ and syslog forwarding (secret/credential surfaces or lock-out risk,
 meant to be handled deliberately by a human); the interactive SSH
 terminal (inherently interactive, no REST shape); the "Fix it"
 readiness flow's one-time password (same secret-handling reason as key
-rotation); Impersonate (see [Authentication & RBAC](Authentication-RBAC.md#impersonate-a-superadmin-signing-in-as-another-account)).
+rotation); Impersonate (see [Authentication & RBAC](Authentication-RBAC#impersonate-a-superadmin-signing-in-as-another-account)).
 
 `GET /api/v1/events` (+ `/export`, CSV or JSON) is the read surface over
 `HoneypotEvent` — filterable, paginated on the list endpoint. Mirrors

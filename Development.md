@@ -8,7 +8,7 @@
 uv sync                # installs into .venv, including dev dependencies
 ```
 
-No bare-metal run path (see [Installation](Installation.md)) — but tests run
+No bare-metal run path (see [Installation](Installation)) — but tests run
 against in-memory SQLite, not real Postgres, so `uv sync` alone is enough
 for lint/type-check/tests.
 
@@ -77,7 +77,7 @@ an oversight, not a feature — see `app/i18n/__init__.py`'s docstring).
 docker compose up -d --build
 ```
 
-is the only supported way — see [Installation](Installation.md). No
+is the only supported way — see [Installation](Installation). No
 `uvicorn app.main:app --reload` path yet (the app needs real Postgres/
 Redis, and there's no hot-reload compose override); add one
 (`docker-compose.override.yml` mounting `./app`, running `uvicorn

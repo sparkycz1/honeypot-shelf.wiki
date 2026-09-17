@@ -15,7 +15,7 @@ a user, since it has no request to read one from.
 The Audit log page itself live-refreshes over WebSocket the moment a new
 entry is written — no need to reload to see something that just
 happened. See [Honeypot Management's "Live updates over
-WebSocket"](Honeypot-Management.md#small-but-worth-knowing) for how that
+WebSocket"](Honeypot-Management#small-but-worth-knowing) for how that
 mechanism works across the app.
 
 ## Tamper-evident by construction
@@ -53,7 +53,7 @@ TCP-over-TLS as it's written — best-effort, a delivery failure is
 logged and swallowed, never blocking the write it's mirroring. This is
 the **global, audit-only** target — never a honeypot alert; those have
 their own three targets entirely, see
-[Honeypot Management](Honeypot-Management.md#three-syslog-targets-deliberately-never-mixed).
+[Honeypot Management](Honeypot-Management#three-syslog-targets-deliberately-never-mixed).
 
 **Wazuh users**: `wazuh/honeypotshelf_decoders.xml` +
 `wazuh/honeypotshelf_rules.xml` (repo root) ship a ready-made decoder +

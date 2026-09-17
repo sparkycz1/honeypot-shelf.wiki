@@ -92,7 +92,7 @@ openssl s_client -connect your-domain.example.com:443 -tls1_3 </dev/null
   easy to forget the UDP rule since most setups only think about TCP.
 - **Local/LAN-only use, no public domain**: this bundled config assumes a
   public domain reachable by Let's Encrypt — see
-  [Installation](Installation.md)'s `tls internal` steps for a LAN-only
+  [Installation](Installation)'s `tls internal` steps for a LAN-only
   self-signed alternative (also needed to make WebAuthn/passkeys and the
   honeypot terminal's clipboard copy/paste work at all on a plain-HTTP LAN
   deployment, which browsers disable outright regardless of app config).

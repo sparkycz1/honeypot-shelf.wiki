@@ -67,7 +67,7 @@ WebAuthn's origin check and OIDC's `redirect_uri` both need
 `request.url.scheme` to be correct — behind a TLS-terminating reverse
 proxy, that needs `ProxyHeadersMiddleware` to have fixed it from
 `X-Forwarded-Proto` first, or both fail with "Unexpected client data
-origin". See [Installation](Installation.md) for `TRUSTED_PROXY_IPS`.
+origin". See [Installation](Installation) for `TRUSTED_PROXY_IPS`.
 
 **Two OIDC setup mistakes that look like unrelated errors**, both now
 surfaced with an in-app hint (Settings → Integrations → OIDC):

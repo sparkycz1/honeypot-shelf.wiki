@@ -10,7 +10,7 @@ admin-tool packages, a Python venv with OpenCanary/scapy/pcapy-ng, the
 app's own two) and timezone (Europe/Prague), a full `apt` upgrade, the
 team's `vim`/`bash.bashrc` config, hostname/`/etc/hosts`, at most one of
 [NetBird](https://netbird.io) or [WireGuard](https://www.wireguard.com)
-(see [Architecture](Architecture.md)'s "VPN connectivity" section for how
+(see [Architecture](Architecture)'s "VPN connectivity" section for how
 this relates to Honeypot Shelf's own, independent VPN choice in Settings
 → VPN), generating OpenCanary's config (`opencanaryd --copyconfig`), and
 host-side prep for the two modules that need it beyond `enabled: true`
@@ -30,7 +30,7 @@ before any change is made, with a clear error naming what's supported.
 Only one thing actually differs by platform — where OpenCanary's own log
 lives (a tmpfs ramdisk on a device with raspi-config, to spare an SD
 card the write wear the read-only-root toggle exists for — see
-[Honeypot Management](Honeypot-Management.md)'s own Config-tab section —
+[Honeypot Management](Honeypot-Management)'s own Config-tab section —
 or a plain persistent path otherwise, since Debian/Ubuntu typically
 aren't running off an SD card at all). Every other step is identical
 across all six.
@@ -48,11 +48,11 @@ full-upgrade` and compiling `pcapy-ng` are the long parts) — the socket
 stays open the whole time.
 
 **A separate, earlier step from onboarding a `Honeypot` already in
-Honeypot Shelf** ([Architecture.md](Architecture.md)'s onboarding
+Honeypot Shelf** ([Architecture.md](Architecture)'s onboarding
 paragraph, the "Run initial setup" button on a honeypot's Settings tab):
 Initialize targets a device with no row in Honeypot Shelf yet — no pinned
 host key, nothing to onboard. Once it succeeds, add the device the normal
-way ([Installation](Installation.md)/`/honeypots/new`), which discovers
+way ([Installation](Installation)/`/honeypots/new`), which discovers
 and pins its host key the usual, non-TOFU way, then (optionally) run its
 own "Run initial setup" to hand SSH management over to Honeypot Shelf's
 shared `honeypotshelf` identity.
@@ -67,7 +67,7 @@ shared `honeypotshelf` identity.
 | SSH port | Defaults to 22 — used for *this run only*, to reach the device as it is right now. |
 | New SSH port | Defaults to **22222**. As the last step, on success, sshd moves to this port (see "SSH moves to a new port on success" below) — use it, not the port above, when adding the device afterward. Editable per run — e.g. set it equal to "SSH port" to leave a device's port unchanged on a re-run. |
 | Authentication | Honeypot Shelf's shared identity key (assumed already authorized — e.g. preseeded via RPi Imager; see Settings for the public key) or a one-time password. Neither the password nor any VPN field below is ever stored — used for this one run only. |
-| VPN | None (default), NetBird, or WireGuard — the device's own connection, independent of Honeypot Shelf's own VPN choice in Settings → VPN (see [Architecture](Architecture.md)). Picking one reveals its own fields; picking neither installs neither package. |
+| VPN | None (default), NetBird, or WireGuard — the device's own connection, independent of Honeypot Shelf's own VPN choice in Settings → VPN (see [Architecture](Architecture)). Picking one reveals its own fields; picking neither installs neither package. |
 | NetBird setup key | Optional (VPN = NetBird). NetBird installs either way; a setup key also joins the device to your network right away (`netbird up --setup-key ...`). Get one from your NetBird management console. |
 | NetBird management URL | Optional (VPN = NetBird). Blank = NetBird Cloud; set only for a self-hosted management server. |
 | WireGuard config | Required (VPN = WireGuard). The device's own peer config — the same `.conf` your WireGuard server (or its UI) hands any client. Written to `/etc/wireguard/wg0.conf`, brought up with `wg-quick up wg0` and `systemctl enable wg-quick@wg0` (survives a reboot). |
@@ -88,7 +88,7 @@ this one.
 Second-to-last (right before the port change below), Initialize installs
 Honeypot Shelf's own shared identity public key, plus every current
 superadmin's personal SSH public key(s) (My account → SSH public keys —
-see [Honeypot Management](Honeypot-Management.md#superadmin-personal-ssh-keys)), onto
+see [Honeypot Management](Honeypot-Management#superadmin-personal-ssh-keys)), onto
 the account it connected as — so both Honeypot Shelf and every superadmin
 can reach the freshly provisioned device directly afterward, without the
 one-time password/key this run used (useful especially when
@@ -118,7 +118,7 @@ host-key probe, never a real login) until it answers again, for up to a
 few minutes, before reporting success — so "Initialize succeeded" means
 the device actually came back up. A *different* host key across the
 reboot is reported as a problem, never silently accepted (see
-[Architecture](Architecture.md) for the full timing). If it never comes
+[Architecture](Architecture) for the full timing). If it never comes
 back within the wait window (a slow SD card, a first-boot fsck), the run
 is reported failed with that explanation — check the device by hand.
 
@@ -156,11 +156,11 @@ Connecting as `root` needs no sudo. Otherwise:
 Before generating the config, Initialize decides this per the detected
 platform (see above): on a device with raspi-config, a 512&nbsp;MB tmpfs
 at `/mnt/tmpfs` (an `/etc/fstab` entry + mounting it, idempotent) — what
-the [Honeypot Config tab](Architecture.md)'s read-only-root toggle
+the [Honeypot Config tab](Architecture)'s read-only-root toggle
 assumes exists, so OpenCanary still has somewhere to write once `/` is
 read-only, sparing the SD card that same write. On Debian/Ubuntu instead
 — no read-only-root toggle offered at all, see
-[Honeypot Management](Honeypot-Management.md) — a plain persistent path,
+[Honeypot Management](Honeypot-Management) — a plain persistent path,
 `/var/log/opencanary/opencanary.log`, which survives a reboot (a feature
 there, not something to work around). Either way, Initialize repoints
 OpenCanary's file logger at whichever path it set up, and the honeypot's
@@ -203,13 +203,13 @@ Both modules' config keys (`portscan.iptables_path`, `smb.auditfile`) are
 already pointed at the right paths — enabling either module afterward
 needs no Terminal-tab edit: once the device is a `Honeypot`, its Config
 tab has a full module editor (every module, not just these two — see
-[Architecture](Architecture.md)) that ticks `"<module>.enabled"`,
+[Architecture](Architecture)) that ticks `"<module>.enabled"`,
 restarts `opencanary`, and (for Samba) starts `smbd`/`nmbd`.
 
 ## What it doesn't do
 
 - **Doesn't create a `Honeypot` row.** Add the device separately
   afterward — once its host key is pinned, events start arriving with no
-  further setup (see [Honeypot Management](Honeypot-Management.md#-how-events-arrive-an-ssh-poll-nothing-pushed)).
+  further setup (see [Honeypot Management](Honeypot-Management#-how-events-arrive-an-ssh-poll-nothing-pushed)).
 - **Doesn't enable any OpenCanary module** — see "Modules prepared, not
   enabled" above and the Config tab's module editor.
