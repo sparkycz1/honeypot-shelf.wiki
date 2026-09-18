@@ -64,12 +64,22 @@ app's own containers.
 
 On every `web` startup (`app.main._reconnect_vpn_if_configured`), the app
 re-connects whichever provider was last active — but for NetBird only
-when `netbird status` reports it's *not* already connected. The sidecar's
-own state (`/etc/netbird`, a named volume) usually survives a plain
-container restart on its own, so the daemon reconnects the
-already-registered peer by itself; blindly resending the stored setup
-key on every startup would fail once that key (single-use on NetBird's
-side) was already consumed by the first successful registration.
+when `netbird status` reports it's *not* already connected, and even
+then via `app.services.netbird.ensure_connected` rather than resending
+the stored setup key directly: it first tries a plain `netbird up` (no
+key at all), which reconnects this peer from its own already-persisted
+registration (`/etc/netbird`, a named volume, usually survives a plain
+container restart or image upgrade on its own) — only falling back to
+`connect()` (actually spending the setup key) when NetBird itself
+reports this peer has no persisted registration at all (a genuinely
+fresh peer, or one removed from the NetBird dashboard). The setup key is
+single-use on NetBird's side, already consumed by the very first
+successful registration — an earlier version of this reconnect path (and
+Settings → VPN's "Restart" button) resent it unconditionally on every
+restart, which failed outright once that first registration had gone
+through (a `setup key is invalid` retry loop in the NetBird log). Both
+call sites go through `ensure_connected` now, so neither can hit that
+again.
 
 ## 🔒 Honeypot Config: read-only root + the OpenCanary module editor
 
