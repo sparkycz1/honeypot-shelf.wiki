@@ -4,8 +4,8 @@
 
 Nav bar → Notifications, open to **every** logged-in user regardless of
 access level — anyone creates their own named `NotificationRule`s, each
-scoped to either an entire company they can already see or a single
-honeypot. Deliberately much simpler than debcontrol's own Notifications
+scoped to any number of companies they can already see, or any number
+of honeypots — never a mix of both in the same rule. Deliberately much simpler than debcontrol's own Notifications
 (admin-authored rules, role-targeted recipients, condition thresholds)
 — matching this app's flatter RBAC and an explicit decision to keep
 rule creation self-service, open to every access level.
@@ -15,11 +15,12 @@ rule creation self-service, open to every access level.
 The create/edit form asks the same four questions in order, then shows
 the actual wording last:
 
-1. **What** — a whole **company** (covers every honeypot in it,
-   including ones added later — re-resolved on every sweep, no rule
-   edit needed) or a single **honeypot**. A superadmin can pick any
-   company; anyone else only one they already have access to — checked
-   server-side, not just by what the picker offers.
+1. **What** — any number of **companies** (each one covers every
+   honeypot in it, including ones added later — re-resolved on every
+   sweep, no rule edit needed) or any number of **honeypots** — pick the
+   kind first, then check as many as apply. A superadmin can pick any
+   company/honeypot; anyone else only ones they already have access to
+   — checked server-side, not just by what the picker offers.
 2. **Why** — which of the three events fire it, each independently:
    - **New alert** — every newly ingested OpenCanary event.
    - **Becomes unavailable** — continuously unreachable for at least
