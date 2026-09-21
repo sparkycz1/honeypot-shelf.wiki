@@ -81,6 +81,26 @@ through (a `setup key is invalid` retry loop in the NetBird log). Both
 call sites go through `ensure_connected` now, so neither can hit that
 again.
 
+That fix alone still wasn't enough in practice, though: the deeper bug
+was that `netbird`'s own default state file lives at
+`/var/lib/netbird/default.json` — **not** anywhere under `/etc/netbird`,
+the directory the `netbird_state` volume actually mounts. The command
+that starts the daemon (`netbird service run`) now passes
+`--config /etc/netbird/config.json` explicitly, forcing it to persist
+there instead. Without that flag, nothing was ever writing to the
+mounted volume at all — confirmed live on a box that had connected
+before: `/etc/netbird` was a genuinely empty directory. Every plain
+image rebuild (any upgrade, not just a `docker compose down -v`) threw
+away whatever `/var/lib/netbird` had accumulated, so the peer showed up
+unregistered on the very next restart regardless of the `ensure_connected`
+fix above — which then correctly fell back to the stored setup key, which
+was itself already spent, so that fallback failed too. Pasting in a
+*new* setup key worked once (a fresh registration succeeds and starts
+using the client normally) but hit the exact same unmounted-path problem
+on the next upgrade. Verified by hash-comparing `/etc/netbird/config.json`
+across a full `docker compose rm` + `up` cycle (simulating an image
+rebuild) — identical file, survives now.
+
 ## 🔒 Honeypot Config: read-only root + the OpenCanary module editor
 
 Two independent live-SSH sections, neither persisted in this app's own
