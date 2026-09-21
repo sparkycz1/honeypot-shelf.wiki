@@ -162,7 +162,7 @@ light/dark switching of its own. To replace it with your own:
 
 ```bash
 # In .env — either works for LOGO_SOURCE and FAVICON_SOURCE independently:
-LOGO_SOURCE=https://example.com/my-logo.svg   # a URL, fetched by the browser directly
+LOGO_SOURCE=https://example.com/my-logo.svg   # a URL — fetched by `web` itself, not the browser
 LOGO_SOURCE=/app/branding/logo.svg            # a file path readable inside the `web` container
 ```
 
@@ -173,6 +173,13 @@ directory, and point `LOGO_SOURCE`/`FAVICON_SOURCE` at
 `/app/branding/<filename>`. Any common image format works. Restart `web`
 after changing either — see `.env.example`/`app/web/branding.py` for how
 a URL vs. a local path is told apart.
+
+A URL is fetched by `web` itself and re-served from its own origin
+(`/branding/logo`/`/branding/favicon`), cached in memory for that
+process's lifetime — never linked to directly. This app's CSP only
+allows `img-src 'self' data:;` ("no CDN" is a deliberate stance, see
+[Architecture](Architecture)), so a browser would otherwise just refuse
+to load a third-party image URL.
 
 ## Updating
 
