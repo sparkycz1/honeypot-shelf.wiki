@@ -23,8 +23,9 @@ app's port should only accept local connections, the facts/reachability
 check intervals, event retention, the deploy-wide default UI language
 (`DEFAULT_LANGUAGE` — what a fresh account/anonymous request renders in;
 anyone can still switch for themselves any time in My account →
-Language), the superadmin password — or auto-generates one — and the host
-port), writes `.env`, applies the
+Language), the superadmin password (typed twice, masked — no
+auto-generate option any more, so it's never echoed or printed anywhere)
+and the host port), writes `.env`, applies the
 Alembic migration, brings the stack up, waits for it to become healthy,
 and creates the first superadmin account (`admin`). Re-running against an
 existing `.env` just tops it up with any new `.env.example` variables and
