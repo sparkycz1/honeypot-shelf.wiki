@@ -100,3 +100,25 @@ own name with **no `data.` prefix** (`JSON_Decoder` doesn't add one):
 `type` — OpenCanary's own numeric logtype id, as a string — `label`,
 `src_ip`, `src_port`, `dst_port`, `source`, `raw` for the honeypot-alert
 feed).
+
+**Watch out for Wazuh's 13 reserved "static" field names** (`srcip`,
+`dstip`, `srcport`, `dstport`, `protocol`, `user`, `status`, `id`,
+`url`, `data`, `extra_data`, `action`, `hostname`) — the audit feed's
+own `action` key collides with one. A rule can't match it via
+`<field name="action">...</field>` (Wazuh rejects the whole rule file
+at upload with a bare "XML syntax error"/code 1113, no line number);
+it needs the dedicated `<action type="pcre2">...</action>` element
+instead — same attributes, different tag. `honeypotshelf_rules.xml`
+already does this.
+
+**Severity levels**: every honeypot-alert rule (`107001`, `107045`-
+`107069`) sits at level 8 or higher — a honeypot has no legitimate
+traffic, so *any* interaction with one is inherently an attacker doing
+something, never routine noise. Credential submissions/login attempts
+step up to 9, and the brute-force correlation rules (`107007`,
+`107050`) stay at 10. The audit-feed rules (`107000`-`107043`) stay
+mostly informational (level 3-6) and only escalate to 8+ for
+genuinely security-relevant events (failed/locked-out logins, CSRF
+rejection, rate limiting, destructive actions) — ordinary CRUD by a
+logged-in admin is expected, routine activity, not something worth an
+analyst's attention.
