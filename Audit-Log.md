@@ -87,9 +87,13 @@ and non-ASCII characters), so the install steps live here instead:
    before relying on it in production, as always.
 
 The rules file matches on the `<decoded_as>` names the decoders produce
-(`honeypotshelf-audit` / `honeypotshelf-honeypot-alert`) and on the
-`data.*` fields both decoders expose from each feed's JSON body via
-`JSON_Decoder` — every top-level key in the payload (`event`, `id`,
+(`honeypotshelf-audit` / `honeypotshelf-honeypot-alert` — each decoder
+needs `<use_own_name>true</use_own_name>`, or Wazuh reports the *parent*
+decoder's name instead and `<decoded_as>` never matches) and on the
+fields both decoders expose from each feed's JSON body via
+`JSON_Decoder` — every top-level key in the payload, referenced by its
+own name with **no `data.` prefix** (`JSON_Decoder` doesn't add one):
+`event`, `id`,
 `timestamp`, `action`, `actor`, `ip`, `outcome`, `target_type`,
 `target_id`, `target_label`, `summary`, `details` for the audit feed;
 `event`, `id`, `timestamp`, `companies`, `honeypot`, `honeypot_ip`,
