@@ -30,6 +30,36 @@ watches for newer fixed versions of Python, Docker, and GitHub Actions
 dependencies on top of that. Nothing here needs a real Postgres/Redis —
 see `tests/conftest.py`.
 
+**CodeQL** (`codeql.yml`) scans Python, the app's JavaScript and the
+workflows; `.github/codeql/codeql-config.yml` leaves out vendored bundles,
+generated migrations and the Jinja templates (misread as JS), plus
+`py/unused-import`, which ruff already enforces. Models never import each
+other at the top of a module: type-checking-only imports sit in an
+`if TYPE_CHECKING:` block at the *bottom*, and an enum a model needs at
+class-definition time lives in its own model-free module
+(`app/db/models/access_level.py`, `notification_channel.py`), so CodeQL's
+"Module-level cyclic import" stays clean.
+
+## Fuzzing
+
+`fuzz/targets.py` holds one target per parser of input the app doesn't
+control — honeypot command output (`app.ssh.*`), the OpenCanary event log
+(`canary_log`, `canary_event`), `opencanary.conf`, pasted SSH keys, the
+redirect guard, the event-list time filter and tags. Each checks a
+contract: parsers never raise, an OpenCanary line always becomes an event
+the database accepts (bounded strings, a real port or none), guards
+reject only with their documented error, and what the redirect guard lets
+through is a same-site path.
+[`fuzz.yml`](https://github.com/sparkycz1/honeypot-shelf/blob/main/.github/workflows/fuzz.yml)
+runs every target with [Atheris](https://github.com/google/atheris)
+(coverage-guided, Linux only) for a minute on each PR and 20 minutes
+weekly; `tests/test_fuzz_targets.py` runs the same targets over a seed
+corpus in the normal suite on every OS. Locally on Linux:
+`uv sync --group fuzz`, then
+`uv run python -m fuzz.run <target> -max_total_time=60`. A new parser of
+untrusted input gets a target (and a matrix entry — the test checks the two
+match); an input a crash was fixed for goes into the test's `_SEEDS`.
+
 ## Adding a migration
 
 ```bash
