@@ -287,7 +287,10 @@ happened.
     Monitoring and Activity tabs also have a "Refresh now" button.
   - **Fleet-wide** — the Dashboard and the Map page, refreshed the
     moment any honeypot's reachability or activity changes anywhere in
-    view.
+    view; and the **honeypot list**, which redraws its results (keeping
+    ticked checkboxes and the bulk bar) when reachability or update
+    availability changes — so a bulk "Check for updates" fills in as each
+    honeypot finishes (`live-list.js`, at most every 5 s).
   - **Admin-wide** — the Audit log and the Companies list, refreshed
     the moment a new audit entry is written (which covers company/user
     create-edit-delete too, since those are always audit-logged).
