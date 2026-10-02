@@ -269,6 +269,31 @@ happened.
 
 ## Small but worth knowing
 
+- **Logs tab: a quiet journal and live follow** (ported from debcontrol).
+  The journal is read as structured JSON (`journalctl -o json`, only the
+  fields the tab needs), so each line is colored by its real journal
+  priority; a plain log file gets a keyword-based guess instead
+  ([`app/web/log_lines.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/web/log_lines.py)).
+  Journal filters: **Unit** (`-u`, e.g. `opencanary.service`), **Boot**
+  (this boot, the previous one — "what happened before the crash" — up
+  to 20 back), **Priority** (`-p`), and **Hide this app's own SSH
+  sessions**, which drops the sshd/PAM/logind/`session-N.scope`/
+  `user@UID.service` lines and the SSH account's own `sudo` lines that
+  this app's own logins cause, matched on journald's structured fields
+  against the address and uid the honeypot itself reports for the
+  connection (`app.ssh.logs.filter_own_sessions`); the tab says how many
+  lines it hid. Every filter value is validated before it reaches the
+  device. **Follow live** streams `journalctl -f` / `tail -F` over a
+  WebSocket (`/honeypots/{id}/logs/follow/ws`,
+  [`logs_ws.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/web/routes/logs_ws.py)),
+  authenticated exactly like the terminal's socket (same-origin, network
+  policy, session, write access, scope, pinned host key) before it is
+  accepted, capped at an hour, audit-logged as
+  `honeypot.logs.follow`/`honeypot.logs.follow_end` (never the
+  content). REST API: `priority`, `unit`, `boot` and `hide_own` on
+  `GET /api/v1/honeypots/{id}/logs`; a journal response adds `entries`
+  (each line with its priority) and `hidden`. Live follow is web-only, the
+  same as the interactive terminal.
 - **Disk-full forecast**: once an hour (Beat entry
   `forecast-all-honeypot-disks`, minute 20) one database-only job per
   monitored honeypot fits a least-squares line through each mount's used
