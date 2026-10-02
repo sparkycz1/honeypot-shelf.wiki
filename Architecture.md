@@ -115,11 +115,21 @@ project's own wiki for the exhaustive version. Specifically:
   `/static/...?v=<content hash>` — and served `immutable`; a bare
   `/static/` URL must revalidate, so an upgrade never pairs new HTML with
   a stale stylesheet or script.
-- **WebSockets** (terminal, Initialize, live updates) authenticate by hand
+- **WebSockets** (terminal, Logs' live follow, Initialize, live updates) authenticate by hand
   (`app.auth.middleware` doesn't run for them) and refuse a handshake
   whose `Origin` names another host (`app.auth.websocket_origin`) — the
   session cookie is `SameSite=Strict`, but a sibling subdomain counts as
   same-site and would otherwise get it attached.
+- **The web terminal under the CSP**: vendored xterm.js 6 (+ addon-fit,
+  addon-webgl). xterm's default DOM renderer styles cells by injecting
+  `<style>` elements, which `style-src 'self'` blocks, so the WebGL addon
+  draws glyphs and colors on a `<canvas>` instead (disposed on context
+  loss). Without WebGL2 the DOM renderer takes over, kept usable by
+  `static/css/xterm-csp.css` — the scrollbar, row font, cursor, selection
+  and 256-color palette rules xterm would otherwise inject — so everything
+  but 24-bit truecolor still shows. The palette there mirrors the theme in
+  `static/js/terminal.js`; change both together. The browser console still
+  reports xterm's blocked `<style>` injections; that is expected.
 - **Containers**: web/worker/beat/migrate run as an unprivileged user with
   every Linux capability dropped and `no-new-privileges`; only the
   optional VPN sidecar keeps `NET_ADMIN`.
