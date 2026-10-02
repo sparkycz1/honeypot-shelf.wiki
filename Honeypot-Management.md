@@ -269,6 +269,17 @@ happened.
 
 ## Small but worth knowing
 
+- **Disk-full forecast**: once an hour (Beat entry
+  `forecast-all-honeypot-disks`, minute 20) one database-only job per
+  monitored honeypot fits a least-squares line through each mount's used
+  bytes over the last 7 days of monitoring samples and stores the
+  extrapolation on `Honeypot.disk_forecast`
+  ([`app/services/disk_forecast.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/services/disk_forecast.py),
+  ported from debcontrol). The Monitoring tab's disk usage shows "full in
+  ~N days at this rate (+X GB/day)" per mount, and the REST API returns it
+  as `disk_forecast` on `GET /api/v1/honeypots/{id}`. No estimate under 6
+  samples or 6 hours of history, for a shrinking or flat mount, or beyond
+  ~10 years; a cleanup or log rotation resets the trend on the next run.
 - **Alert type labels are localized** for the two template-rendering
   call sites — the REST API, exports, and both syslog forwarders keep
   the plain English label on purpose, since a machine-consumed response
