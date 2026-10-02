@@ -63,6 +63,30 @@ simplification: **no per-role mandatory TOTP** (there are no roles) —
 TOTP/passkeys are purely self-service; a fleet-wide "require 2FA"
 toggle would live on `AppSettings` instead.
 
+### Sign-in policy (Settings → Security)
+
+Superadmins set, on Settings → Security:
+
+- **Sign out after inactivity** (default 720 minutes) and **maximum
+  session length** (default 720 hours) — the sliding idle window and the
+  absolute cap every `UserSession` gets.
+- **Failed attempts before lockout** (default 5) and **lockout duration**
+  (default 15 minutes) — wrong passwords or second-factor codes in a row
+  on one account. The per-IP rate limit (30 sign-in attempts per 5
+  minutes) applies independently.
+- **Allow access only from these networks** — IPs/CIDRs, one per line;
+  empty = from anywhere. Enforced before any session lookup on the web UI,
+  the REST API and every WebSocket (terminal, Initialize, live updates);
+  `/healthz`, `/api/inform` (honeypot self-registration) and static assets
+  stay reachable. A list that excludes the address saving it is refused,
+  so you can't lock yourself out. The client address is the one
+  `ProxyHeadersMiddleware` resolves — behind a reverse proxy, set
+  `TRUSTED_PROXY_IPS` (and `TRUST_FORWARDED_FOR`) first.
+
+The policy is cached in each process for 10 s; a save applies at once in
+the process that handled it. `GET /api/v1/settings` reports it (read-only —
+a wrong allowlist would lock every API token out too).
+
 WebAuthn's origin check and OIDC's `redirect_uri` both need
 `request.url.scheme` to be correct — behind a TLS-terminating reverse
 proxy, that needs `ProxyHeadersMiddleware` to have fixed it from
