@@ -80,7 +80,7 @@ TLS terminator in front of it, always. Pick your fighter:
 | 🍯 **Honeypots** | Facts, packages, live monitoring (with an **OpenCanary service** up/down graph), a browser SSH terminal, log browsing, an **Activity** tab reading OpenCanary's own log over SSH, a **Config** tab (read-only-root toggle + a full editor for every OpenCanary module), tags & saved views, bulk actions, JSON/CSV export, and **update rollback** if a `dist-upgrade` goes sideways |
 | 🗺️ **Map** | Where honeypot alerts actually come from — a real, pannable/zoomable world coastline with dots sized by event count, plus a top-countries table, company-scoped like the Dashboard. Needs Settings → GeoIP configured first |
 | 🌱 **Initialize** | Turns a blank Raspberry Pi OS/Debian/Ubuntu install into a working honeypot over SSH — auto-detected OS, packages, the OpenCanary service, NetBird, live streamed progress, a persisted run history |
-| ⏱️ **Scheduling** | Cron any action against a honeypot/company/fleet — updates, power, custom commands, on-demand "force a sweep now" debug buttons |
+| ⏱️ **Scheduling** | Cron any action against a honeypot/company/fleet — updates, power, custom commands, on-demand "force a sweep now" debug buttons — each schedule in its own **time zone** with a live **next-runs preview**, plus **maintenance windows** that mute notifications and pause scheduled tasks during planned work (see [Notifications](Notifications#maintenance-windows)) |
 | 🏢 **Companies** | Each company's own page (users + honeypots), a per-company syslog target for that company's own alerts, plus the "All honeypots" virtual company and its own fleet-wide alert target |
 | 📚 **API docs** (`/api`) | Live Swagger UI over the full read/write REST API — everything the web UI can do, an API can too |
 | ⚙️ **Settings** | SSH key rotation, **Checks & retention** (background-check timeouts/intervals plus every retention policy, database-backed — no restart to change most of it), LDAP/OIDC/syslog/SMTP integrations, VPN (NetBird or WireGuard), **GeoIP** (a MaxMind-DB-format download source + a manual "Download now"), **sign-in policy** (session lifetime, lockout, network allowlist) and an encrypted **backup & restore of the whole application** |
@@ -102,6 +102,9 @@ one sitting.
   a `READ_WRITE` user *does* manage the honeypots already in their own
   company (create/edit/delete, terminal, updates, power). Companies,
   Users, Settings, and the Audit log stay superadmin-only end to end.
+  In the header they sit together under one **Administration** menu,
+  with API docs for an account that has API access; the everyday pages (Dashboard, Honeypots, Map,
+  Notifications, Initialize, Scheduling) stay in the bar.
 - **Notifications**: self-service, named rules in the nav bar — any user,
   regardless of access level, creates their own named alert rules, each
   scoped to a whole company (every honeypot in it, superadmin sees every

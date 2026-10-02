@@ -269,6 +269,22 @@ happened.
 
 ## Small but worth knowing
 
+- **Schedule time zones and the next-runs preview** (ported from
+  debcontrol): each scheduled task has its own IANA time zone
+  (`ScheduledTask.timezone`, e.g. `Europe/Prague`), and its cron
+  expression is read there — `0 3 * * *` is 03:00 Prague time in summer
+  and winter alike; across a daylight-saving change a time that doesn't
+  exist runs at the next valid minute and one that happens twice runs
+  once. A new schedule starts in the instance's `TZ`; a schedule saved
+  before the option existed has none and keeps running in UTC. Under the
+  cron field the form shows the next five runs live (htmx,
+  `GET /scheduling/cron-preview`), in the task's zone and in server time
+  when that differs, and says when the expression isn't valid yet. The
+  list shows each schedule's zone. REST API: `timezone` on
+  `/api/v1/scheduling` create/update and in every task, and
+  `GET /api/v1/scheduling/cron-preview?cron_expression=…&timezone=…`
+  (the next five runs as ISO timestamps; 400 for a bad expression or
+  zone).
 - **Logs tab: a quiet journal and live follow** (ported from debcontrol).
   The journal is read as structured JSON (`journalctl -o json`, only the
   fields the tab needs), so each line is colored by its real journal
