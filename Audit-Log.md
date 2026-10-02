@@ -12,6 +12,18 @@ source IP, and a plain-language summary. A background job (the
 scheduler, a retention purge) logs under a fixed actor label instead of
 a user, since it has no request to read one from.
 
+**In the reader's language.** The summary is always recorded in English
+— exports, syslog, the Wazuh rules and the REST API stay English, so a
+machine-consumed record never varies by who triggered it. On the Audit
+log page an English reader sees that summary; any other language shows
+the translated label of the action code instead (`audit.action_label.<code>`
+in each locale file, falling back to the parent code —
+`honeypot.power.reboot` → `honeypot.power` — and then to the English
+summary), with the full English summary as the cell's tooltip. The
+details column is shown as `key: value · key: value`. A test fails when a
+new audit action has no label in every shipped language
+([`tests/test_audit_labels_and_nav.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/tests/test_audit_labels_and_nav.py)).
+
 The Audit log page itself live-refreshes over WebSocket the moment a new
 entry is written — no need to reload to see something that just
 happened. See [Honeypot Management's "Live updates over
