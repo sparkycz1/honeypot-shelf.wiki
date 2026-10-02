@@ -59,7 +59,7 @@ flowchart LR
 | [🔐 Authentication & RBAC](Authentication-RBAC) | Logins, sessions, the company-membership model, 2FA, Impersonate |
 | [🍯 Honeypot Management](Honeypot-Management) | Provisioning, VPN, the Config tab, the data model, how events arrive |
 | [📝 Audit Log](Audit-Log) | Hash-chain integrity, retention, export, SIEM forwarding |
-| [🔔 Notifications](Notifications) | Rules, scope, wording, the webhook SSRF guard |
+| [🔔 Notifications](Notifications) | Rules, scope, wording, push/chat channels, the webhook SSRF guard |
 | [🌱 Initialize](Honeypot-Initialize) | Provision a brand-new Raspberry Pi OS/Debian/Ubuntu device into a honeypot over SSH |
 | [🛠️ Development](Development) | Run it locally, add a feature, ship a migration |
 
@@ -84,7 +84,7 @@ TLS terminator in front of it, always. Pick your fighter:
 | 🏢 **Companies** | Each company's own page (users + honeypots), a per-company syslog target for that company's own alerts, plus the "All honeypots" virtual company and its own fleet-wide alert target |
 | 📚 **API docs** (`/api`) | Live Swagger UI over the full read/write REST API — everything the web UI can do, an API can too |
 | ⚙️ **Settings** | SSH key rotation, **Checks & retention** (background-check timeouts/intervals plus every retention policy, database-backed — no restart to change most of it), LDAP/OIDC/syslog/SMTP integrations, VPN (NetBird or WireGuard), **GeoIP** (a MaxMind-DB-format download source + a manual "Download now"), **sign-in policy** (session lifetime, lockout, network allowlist) and an encrypted **backup & restore of the whole application** |
-| 🔔 **Notifications** | Self-service, named rules — pick a company or honeypot, which events, email or webhook, and the wording — see [Notifications](Notifications) |
+| 🔔 **Notifications** | Self-service, named rules — pick a company or honeypot, which events, email, webhook, push (ntfy, Gotify, Telegram, Discord, Pushover) or team chat (Mattermost, Slack, Teams), and the wording — see [Notifications](Notifications) |
 
 Want the granular, paragraph-by-paragraph feature list this page used to
 carry? That level of detail lives where it belongs — next to the *why*,
@@ -105,7 +105,8 @@ one sitting.
 - **Notifications**: self-service, named rules in the nav bar — any user,
   regardless of access level, creates their own named alert rules, each
   scoped to a whole company (every honeypot in it, superadmin sees every
-  company) or a single honeypot, by email or webhook, with independent
+  company) or a single honeypot, by email, webhook, push app or team
+  chat, with independent
   alert/unavailable/recovered toggles and their own debounce thresholds —
   plus a "Send test" button and their own notification history.
   Deliberately much simpler than a role/condition-based rules engine —

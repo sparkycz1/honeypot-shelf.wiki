@@ -30,10 +30,14 @@ the actual wording last:
      notification actually fired for it — a blip that recovers before
      its own threshold never claims "it's back" for something that was
      never reported down.
-3. **How** — email (default) or a webhook POST.
+3. **How** — email (default), a webhook POST, a push app (ntfy,
+   Gotify, Telegram, Discord, Pushover) or a team chat (Mattermost,
+   Slack, Microsoft Teams) — see [Push and chat
+   channels](#push-and-chat-channels).
 4. **Where** — for email, defaults to your own account email;
-   override it per rule (e.g. a shared team alias). For webhook, the
-   URL — must resolve to a public address (see the SSRF note below).
+   override it per rule (e.g. a shared team alias). For every other
+   channel, its URL, token and/or recipient — any URL must resolve to a
+   public address (see the SSRF note below).
 5. **The actual wording**, collapsed at the end — one subject/body pair
    per event kind, prefilled with the built-in default text *in your
    own current UI language*, editable per rule. Leave a field blank to
@@ -83,9 +87,49 @@ distinct from `last_ping_at`, which is overwritten every sweep tick
 regardless of outcome. Both event kinds hook directly into the existing
 reachability and log-poll sweeps — no new Celery Beat schedule entry.
 
+## Push and chat channels
+
+Each is a single HTTPS request built by
+[`app/services/push_channels.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/services/push_channels.py)
+(ported from debcontrol) — no extra notification library in the process
+that holds every credential. What each channel needs on the rule:
+
+| Send via | URL | Token | Recipient |
+|---|---|---|---|
+| ntfy | topic URL, e.g. `https://ntfy.sh/my-honeypots` | access token (optional, protected topics) | — |
+| Gotify | server URL, e.g. `https://gotify.lan` | application token | — |
+| Telegram | — | bot token (@BotFather) | chat id |
+| Discord | channel webhook URL | — | — |
+| Pushover | — | application API token | user/group key |
+| Mattermost | incoming webhook URL | — | — |
+| Slack | incoming webhook URL | — | — |
+| Microsoft Teams | Workflows "Post to a channel when a webhook request is received" URL | — | — |
+
+- Mattermost and Slack get `{"text": ...}` with the subject bolded; Teams
+  gets an Adaptive Card (the format Workflows webhooks expect). Each
+  message is clipped to the service's own size limit.
+- The **token** is stored only encrypted (`channel_token_encrypted`,
+  the same `encrypt_secret` as every other secret — re-encrypted
+  automatically on a full restore onto an instance with a different key)
+  and is never rendered back: the edit form leaves it blank, and saving
+  with the field still blank keeps the stored one. Switching the rule to
+  a channel without a token clears it.
+- Every URL (ntfy, Gotify, Discord and the three chats as well as the
+  plain webhook) goes through the same SSRF guard as a webhook — when
+  the rule is saved and again right before each send — and requests
+  never follow redirects. Telegram and Pushover post to their fixed
+  public APIs.
+- The delivery history shows a URL as `https://host/…`, Telegram as
+  "Telegram chat &lt;id&gt;" and Pushover as "Pushover &lt;key&gt;" —
+  never a token or a secret URL path; a token that appears in an error
+  message is masked too.
+- Notification rules stay web-only (there's no REST API for them — they
+  are each user's own self-service settings, like the rest of this
+  page).
+
 ## Delivery, history, and "Send test"
 
-A webhook rule fires even when SMTP is off; an email rule is silently
+A webhook, push or chat rule fires even when SMTP is off; an email rule is silently
 skipped if SMTP isn't configured. Every send attempt — real or test —
 is logged (`NotificationLog`, purged on its own configurable retention,
 Settings → Checks & retention), and each user sees only their own last
