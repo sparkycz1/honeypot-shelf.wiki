@@ -89,7 +89,10 @@ A webhook rule fires even when SMTP is off; an email rule is silently
 skipped if SMTP isn't configured. Every send attempt — real or test —
 is logged (`NotificationLog`, purged on its own configurable retention,
 Settings → Checks & retention), and each user sees only their own last
-200 attempts at Notifications → Notification history — that page
+200 attempts at Notifications → Notification history (a webhook's
+target is shown — and logged on the server — as `https://host/…`: its
+path is usually the secret, so only the rule itself keeps the full URL)
+— that page
 live-refreshes over WebSocket the moment a new attempt is logged for
 that user (see [Honeypot Management's "Live updates over
 WebSocket"](Honeypot-Management#small-but-worth-knowing)). "Send

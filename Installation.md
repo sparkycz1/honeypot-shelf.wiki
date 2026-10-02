@@ -192,6 +192,9 @@ Pulls the latest code, syncs any new `.env.example` variables into your
 Auto-detects whether the bundled Caddy or the VPN sidecar are currently
 running (by their Compose service label, not an `.env` flag) and includes
 the matching overlay file(s) automatically — nothing to pass by hand.
+Afterwards it removes the images the stack no longer uses — the previous
+Honeypot Shelf build and any image a version bump replaced (only this
+stack's own, never another project's); `--no-cleanup` keeps them.
 
 ## Stopping and starting
 

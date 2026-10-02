@@ -104,7 +104,23 @@ CSRF, strict CSP (no inline scripts/styles, no CDN — htmx and Swagger
 UI vendored locally), security headers, secrets-at-rest encryption,
 SSH host-key pinning (no trust-on-first-use), and the hash-chained
 audit log are all unchanged from debcontrol in spirit — see that
-project's own wiki for the exhaustive version.
+project's own wiki for the exhaustive version. Specifically:
+
+- **Headers**: CSP, `X-Frame-Options: DENY`, `Referrer-Policy:
+  no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy:
+  same-origin` (severs `window.opener` across an OIDC redirect chain),
+  HSTS in production. CSS/JS are linked as `static_url(...)` —
+  `/static/...?v=<content hash>` — and served `immutable`; a bare
+  `/static/` URL must revalidate, so an upgrade never pairs new HTML with
+  a stale stylesheet or script.
+- **WebSockets** (terminal, Initialize, live updates) authenticate by hand
+  (`app.auth.middleware` doesn't run for them) and refuse a handshake
+  whose `Origin` names another host (`app.auth.websocket_origin`) — the
+  session cookie is `SameSite=Strict`, but a sibling subdomain counts as
+  same-site and would otherwise get it attached.
+- **Containers**: web/worker/beat/migrate run as an unprivileged user with
+  every Linux capability dropped and `no-new-privileges`; only the
+  optional VPN sidecar keeps `NET_ADMIN`.
 
 **Deliberately out of scope**: no AI assistant, no user-definable
 roles.
