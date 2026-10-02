@@ -83,7 +83,7 @@ TLS terminator in front of it, always. Pick your fighter:
 | ⏱️ **Scheduling** | Cron any action against a honeypot/company/fleet — updates, power, custom commands, on-demand "force a sweep now" debug buttons |
 | 🏢 **Companies** | Each company's own page (users + honeypots), a per-company syslog target for that company's own alerts, plus the "All honeypots" virtual company and its own fleet-wide alert target |
 | 📚 **API docs** (`/api`) | Live Swagger UI over the full read/write REST API — everything the web UI can do, an API can too |
-| ⚙️ **Settings** | SSH key rotation, **Checks & retention** (background-check timeouts/intervals plus every retention policy, database-backed — no restart to change most of it), LDAP/OIDC/syslog/SMTP integrations, VPN (NetBird or WireGuard), **GeoIP** (a MaxMind-DB-format download source + a manual "Download now") |
+| ⚙️ **Settings** | SSH key rotation, **Checks & retention** (background-check timeouts/intervals plus every retention policy, database-backed — no restart to change most of it), LDAP/OIDC/syslog/SMTP integrations, VPN (NetBird or WireGuard), **GeoIP** (a MaxMind-DB-format download source + a manual "Download now"), **sign-in policy** (session lifetime, lockout, network allowlist) and an encrypted **backup & restore of the whole application** |
 | 🔔 **Notifications** | Self-service, named rules — pick a company or honeypot, which events, email or webhook, and the wording — see [Notifications](Notifications) |
 
 Want the granular, paragraph-by-paragraph feature list this page used to

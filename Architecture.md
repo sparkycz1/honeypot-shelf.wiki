@@ -91,7 +91,9 @@ and syslog forwarding (secret/credential surfaces or lock-out risk,
 meant to be handled deliberately by a human); the interactive SSH
 terminal (inherently interactive, no REST shape); the "Fix it"
 readiness flow's one-time password (same secret-handling reason as key
-rotation); Impersonate (see [Authentication & RBAC](Authentication-RBAC#impersonate-a-superadmin-signing-in-as-another-account)).
+rotation); Impersonate (see [Authentication & RBAC](Authentication-RBAC#impersonate-a-superadmin-signing-in-as-another-account));
+the whole-application restore (it replaces every account and token,
+including the caller's — `POST /api/v1/backup` makes the backup itself).
 
 `GET /api/v1/events` (+ `/export`, CSV or JSON) is the read surface over
 `HoneypotEvent` — filterable, paginated on the list endpoint. Mirrors

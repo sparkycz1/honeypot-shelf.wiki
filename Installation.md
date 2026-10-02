@@ -250,6 +250,30 @@ storage, another server's backup job pulling over `rsync`/`scp`, ...)
 rather than trusting a local disk alone; losing the host and `./backups/`
 together is the same as never having backed up at all.
 
+### From the web UI or the REST API
+
+**Settings → Backup & restore** (superadmin) downloads one file
+(`honeypotshelf-backup-<time>.hsbak`) with everything the database holds —
+honeypots and their credentials, companies, accounts and memberships,
+scheduled tasks, notification rules, settings, the SSH identity key,
+OpenCanary events, the audit log and all history. It is encrypted with a
+passphrase you choose (min. 12 characters; scrypt + AES-256-GCM in
+authenticated chunks — a wrong passphrase or a damaged/truncated file is
+refused). It also carries `ENCRYPTION_KEY`, so it restores onto a fresh
+instance with *another* key too: every stored secret is re-encrypted under
+the target's key. `.env` is not included (the target keeps its own) — for
+that, use `scripts/backup.sh` above. For scheduled off-site copies, a
+superadmin API token can `POST /api/v1/backup` with
+`{"passphrase": "…"}` and save the response body.
+
+**Restore** (web only): upload the file, enter its passphrase and type
+`RESTORE`. Every table is emptied and refilled in one transaction —
+nothing changes if anything fails — then everyone is signed out and signs
+in with an account from the backup. The backup must come from the same
+version (database revision); restore onto that version, then upgrade.
+Behind a reverse proxy, raise its upload limit first (nginx:
+`client_max_body_size`). Both actions are audit-logged.
+
 ### Automating it with cron
 
 Run it daily at, say, 03:15 server time — as the same user that normally
