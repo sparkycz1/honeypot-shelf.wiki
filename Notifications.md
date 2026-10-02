@@ -127,6 +127,42 @@ that holds every credential. What each channel needs on the rule:
   are each user's own self-service settings, like the rest of this
   page).
 
+## Maintenance windows
+
+Scheduling → **Maintenance windows** (`/scheduling/maintenance`, ported
+from debcontrol) plans work on some honeypots. A window belongs to one
+company, like a scheduled task, and covers either every honeypot in it
+(including ones added later) or the honeypots listed; write access to
+that company is needed to see or change it, on the web and in the API.
+
+While a window is active:
+
+- **"Unavailable" and "available again"** notifications about a covered
+  honeypot are muted, for every user's rules.
+- **New-alert** notifications are muted only when the window has *Also
+  mute new-alert notifications* set — off by default, since an alert is
+  a security signal; turn it on when your own work (scans, test logins)
+  would set alerts off.
+- With *Also pause scheduled tasks*, scheduled tasks skip covered
+  honeypots for that run (not queued for later); the run's summary says
+  how many were paused.
+
+A muted notification is not lost silently: the owner's notification
+history shows it as *Muted (window name)* (`NotificationLog.muted_by`). A
+"Send test" is never muted. The honeypot's Overview shows *In maintenance
+until …* while a window covers it. An active window can be ended early
+and an upcoming one cancelled (*End now*); both stay listed as ended.
+Windows last at most 31 days, and times are entered in the instance's
+`TZ`.
+
+REST API: `GET`/`POST /api/v1/maintenance-windows`, `GET`/`PUT`/`DELETE
+/api/v1/maintenance-windows/{id}` and `POST …/{id}/end`, same fields as
+the form (`owner_company_id`, `name`, `reason`, `starts_at`, `ends_at`,
+`all_honeypots`, `honeypot_ids`, `pause_scheduled_tasks`,
+`mute_alerts`); each window in a response also carries its `state`
+(`active`, `upcoming`, `ended`). Audit actions:
+`maintenance_window.create`/`update`/`end`/`delete`.
+
 ## Delivery, history, and "Send test"
 
 A webhook, push or chat rule fires even when SMTP is off; an email rule is silently
