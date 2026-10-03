@@ -103,7 +103,7 @@ surfaced with an in-app hint (Settings → Integrations → OIDC):
   of the plain issuer (a Keycloak realm's own URL, e.g.
   `https://idp.example.com/realms/yours`) doubles the suffix and the
   provider 404s. This used to crash `/auth/oidc/login` with an
-  uncaught `httpx.HTTPStatusError` (500) instead of the same graceful
+  uncaught `httpx2.HTTPStatusError` (500) instead of the same graceful
   `oidc_error` redirect a failed callback already got — see
   `_OIDC_ERROR_MESSAGES["discovery_failed"]`.
 - **The provider rejects the login with "Invalid redirect_uri" /
