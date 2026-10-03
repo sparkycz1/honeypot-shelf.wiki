@@ -290,8 +290,13 @@ happened.
   that device, where debcontrol has "Docker") — then a labelled filter
   toolbar and the viewer; `?source=journal|file|honeypot` selects the
   card, and an older `?path=` link still lands on the right one. The
-  Activity tab and Dashboard keep their own smaller trend charts
-  (`static/js/trend-chart.js`).
+  **Activity** tab uses the same toolbar and cards (events over time,
+  events by type stacked, then sortable tables), and the **Dashboard**'s
+  trends are the same chart cards too — events per day, honeypots online
+  and honeypots with pending updates, one point per day summed over
+  every company in view, plus the last 24 hours by alert type. There is
+  one chart style in the app; debcontrol is the reference for all of it,
+  and only colors and logos differ between the two.
 - **Schedule time zones and the next-runs preview** (ported from
   debcontrol): each scheduled task has its own IANA time zone
   (`ScheduledTask.timezone`, e.g. `Europe/Prague`), and its cron
