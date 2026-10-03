@@ -176,7 +176,11 @@ a URL vs. a local path is told apart.
 
 A URL is fetched by `web` itself and re-served from its own origin
 (`/branding/logo`/`/branding/favicon`), cached in memory for that
-process's lifetime — never linked to directly. This app's CSP only
+process's lifetime — never linked to directly. Only an image response
+(`image/*`, or no type with an image file extension) of at most 5 MB is
+accepted; anything else — an HTML error page, a login portal — is
+ignored and the built-in logo stays, so nothing but an image is ever
+served from this app's origin. This app's CSP only
 allows `img-src 'self' data:;` ("no CDN" is a deliberate stance, see
 [Architecture](Architecture)), so a browser would otherwise just refuse
 to load a third-party image URL.
