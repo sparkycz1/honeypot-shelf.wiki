@@ -269,6 +269,29 @@ happened.
 
 ## Small but worth knowing
 
+- **Monitoring and Logs look and work like debcontrol's.** The
+  Monitoring tab is a toolbar (time range, last check, *Refresh now*)
+  over a two-column grid of chart cards — OpenCanary service, CPU,
+  memory, disk usage (all mounts in one chart, with the disk-full
+  forecast under it), disk I/O (read and write per disk), network
+  (received and sent per interface), load, availability and connect
+  latency — then the systemd services table, right on the page (failed
+  units first, inactive ones hidden until asked for, filter box,
+  sortable columns). Charts are server-rendered SVG from
+  [`app/web/charts.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/web/charts.py)
+  (ported verbatim from debcontrol — "nice" Y ticks, smooth lines, no
+  chart library, nothing the CSP would block); hover, legend toggles and
+  the table filters are `static/js/monitoring-chart.js`, which also
+  keeps a typed filter across the panel's 30-second refresh. *Refresh
+  now* forces a monitoring sample, a reachability check **and** a fresh
+  services snapshot. The Logs tab opens with three source cards —
+  **System journal**, **Log file** (an allowed path, typed or picked
+  from the directory browser) and **Honeypot** (OpenCanary's own log on
+  that device, where debcontrol has "Docker") — then a labelled filter
+  toolbar and the viewer; `?source=journal|file|honeypot` selects the
+  card, and an older `?path=` link still lands on the right one. The
+  Activity tab and Dashboard keep their own smaller trend charts
+  (`static/js/trend-chart.js`).
 - **Schedule time zones and the next-runs preview** (ported from
   debcontrol): each scheduled task has its own IANA time zone
   (`ScheduledTask.timezone`, e.g. `Europe/Prague`), and its cron
