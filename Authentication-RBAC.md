@@ -63,6 +63,21 @@ simplification: **no per-role mandatory TOTP** (there are no roles) —
 TOTP/passkeys are purely self-service; a fleet-wide "require 2FA"
 toggle would live on `AppSettings` instead.
 
+A token can be narrowed when it is created (never widened, and not changed
+later — revoke and create a new one):
+
+- **Read-only** (`ApiToken.read_only`): only `GET`/`HEAD` are accepted;
+  anything else is a 403. Enforced in `get_api_token_user`, so it covers
+  every API route.
+- **Only these companies** (`ApiToken.company_ids`): the request is scoped
+  to those companies — for a member, the overlap with the memberships; for
+  a superadmin, as if the account belonged to just those companies
+  (`User.sees_every_company` is what the superadmin shortcuts in
+  `app.auth.scope` check). Such a token is refused by every
+  superadmin-only API route (users, companies, settings, backup, audit).
+  A token whose companies have all been deleted sees nothing.
+- Neither kind can register a honeypot through `POST /api/inform`.
+
 ### Sign-in policy (Settings → Security)
 
 Superadmins set, on Settings → Security:
