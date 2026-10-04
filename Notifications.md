@@ -183,6 +183,32 @@ the form (`owner_company_id`, `name`, `reason`, `starts_at`, `ends_at`,
 (`active`, `upcoming`, `ended`). Audit actions:
 `maintenance_window.create`/`update`/`end`/`delete`.
 
+## Acknowledging a problem
+
+"I know about this one." On a honeypot's Overview, **Acknowledge a
+problem** (write access to one of its companies) takes a duration — until
+it recovers, or 1 hour to 7 days — and an optional note.
+
+- While it is active, alert and "unavailable" notifications about that
+  honeypot are withheld; the history lists them as **Acknowledged
+  (user)**. The "recovered" notification is always sent.
+- Events are still ingested, stored and shown on the Activity tab and the
+  map. Only the messages are withheld.
+- It ends when the honeypot is reachable again after being unreachable,
+  when its time is up, or when someone clears it. For alerts on a honeypot
+  that stays reachable, give it a duration or clear it by hand.
+- The page shows who acknowledged it, when, until when and the note; the
+  honeypot list shows an "acknowledged" badge.
+- Unlike a maintenance window it does not pause scheduled tasks, and it
+  covers exactly one honeypot.
+- Audited as `honeypot.acknowledge` / `honeypot.acknowledge.clear`. An
+  acknowledgement that ends on its own is not audited.
+
+REST API: `POST /api/v1/honeypots/{id}/acknowledge` with
+`{"hours": 8, "note": "..."}` (omit `hours` for "until it recovers"),
+`DELETE` on the same path to clear. A honeypot carries an
+`acknowledgement` object (or `null`).
+
 ## Delivery, history, and "Send test"
 
 A webhook, push or chat rule fires even when SMTP is off; an email rule is silently
