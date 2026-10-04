@@ -60,6 +60,49 @@ corpus in the normal suite on every OS. Locally on Linux:
 untrusted input gets a target (and a matrix entry — the test checks the two
 match); an input a crash was fixed for goes into the test's `_SEEDS`.
 
+## Browser smoke test
+
+`e2e/` opens the app in Chromium (Playwright) and fails on anything the
+browser console calls an error — a CSP violation, an uncaught script
+error, a static file that does not load — which the Python suite cannot
+see. It also tries a few interactions that need the page's scripts (the
+`/` search shortcut, a chart tooltip, drag-to-zoom).
+
+- Runs in CI as the `browser` job; it is not part of a plain `pytest`.
+- Locally: `uv sync --group e2e`, `uv run playwright install chromium`,
+  `uv run pytest e2e`.
+- `e2e/serve.py` is the app on in-memory SQLite with a small fixed data
+  set (no Postgres/Redis/Celery; tasks a page waits for return a canned
+  result). `python -m e2e.serve` also works on its own for looking at a
+  change by hand; it prints a `SESSION_TOKEN` for the `session` cookie.
+- A new page: add its path to `PAGES` in `e2e/test_pages.py`.
+
+## Files shared with debcontrol
+
+The two apps are meant to look and work the same. The files listed in
+`shared-ui.json` (chart code, script and template, the range picker, the
+acknowledgement panel, tab navigation, search route and API, the
+time-window helper, a few small scripts) are word-for-word identical to
+debcontrol's, each with a SHA-256.
+
+- `tests/test_shared_ui.py` fails when a listed file changes here only;
+  the weekly **Shared files** workflow compares the two repositories.
+- Change a shared file in debcontrol first, then there:
+  `python scripts/sync_shared_ui.py --update` and
+  `python scripts/sync_shared_ui.py --to <this checkout>`; open a PR in
+  both repositories.
+- Nothing app-specific goes into a shared file. Translation keys under
+  `monitoring.*`, `ack.*` and `search.*` exist in both apps for that.
+
+## Route modules
+
+`/honeypots` is split by area, like debcontrol's `/machines`:
+`honeypots.py` only includes `honeypots_list`, `honeypots_detail`,
+`honeypots_updates`, `honeypots_monitoring`, `honeypots_activity`,
+`honeypots_logs` and `honeypots_config` (each with its own router from
+`honeypots_common.honeypots_router()`), in an order that puts fixed paths
+(`/new`, `/bulk/...`) before `/{id}/...`.
+
 ## Adding a migration
 
 ```bash
