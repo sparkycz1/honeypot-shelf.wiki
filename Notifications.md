@@ -87,6 +87,26 @@ distinct from `last_ping_at`, which is overwritten every sweep tick
 regardless of outcome. Both event kinds hook directly into the existing
 reachability and log-poll sweeps — no new Celery Beat schedule entry.
 
+## Alert throttling
+
+A port scan raises dozens of OpenCanary events within seconds, and a rule
+sends one notification per event. The rule's **At most one alert
+notification every (minutes)** box (`NotificationRule.alert_throttle_minutes`,
+empty = no limit, up to a week) caps that:
+
+- Each honeypot the rule covers sends at most one alert notification per
+  window. Another honeypot has its own window.
+- Alerts inside the window are not sent. They are counted per rule and
+  honeypot (`NotificationRuleState.alerts_held_back`), not written to the
+  delivery history one row each.
+- The first alert after the window ends with a line saying how many were
+  held back and since when. Webhooks get the number as `held_back`.
+- A notification muted by a maintenance window, or one with nowhere to go
+  (no target, SMTP off), does not start a window.
+- Only alerts are throttled. "Unavailable" and "recovered" have their own
+  debounce above. Every event is still stored and shown on the Activity
+  tab; throttling only limits the messages.
+
 ## Push and chat channels
 
 Each is a single HTTPS request built by
