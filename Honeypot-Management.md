@@ -180,6 +180,33 @@ traffic. The Monitoring tab's **"OpenCanary service"** panel is a third
 signal — `systemctl is-active opencanary`, piggybacked on the same
 round trip the CPU/RAM sample already makes.
 
+## 🙈 Ignored sources: expected visitors that should not raise alerts
+
+A vulnerability scanner, a monitoring probe or an administrator's own
+workstation touches a honeypot the way an attacker does. **Events →
+Ignored sources** (`/events/ignored`) is the list of such addresses
+(`IgnoredSource`, `app.services.ignored_sources`): one address or a CIDR
+network (nothing wider than /8, or /32 for IPv6), an optional note, and
+either one company or "every honeypot" (`company_id` NULL).
+
+- **The event is still stored** — with `HoneypotEvent.ignored = true`, set
+  once when the poll writes it (`networks_for(honeypot)`: the entries of
+  each company the honeypot belongs to plus the ones for every honeypot).
+  A flag on the row, not a join at read time, so every count stays one
+  indexed filter.
+- **It is quiet**: no notification, no forward to syslog, and it is left
+  out of the Dashboard, the Activity tab, the map and the daily company
+  totals. The Events page hides it unless "Include ignored" is ticked
+  (`include_ignored=true` in the API); a source address's page always
+  shows everything that address did.
+- **Changing the list re-marks stored events** in the background
+  (`reapply_ignored_sources`), per honeypot and per distinct address, so
+  removing an entry makes its events count again.
+- **Access**: a company's entries need write access to that company, the
+  entries for every honeypot a superadmin. Audited as `event.ignore.add`
+  / `event.ignore.remove`. API: `GET`/`POST /api/v1/events/ignored`,
+  `DELETE /api/v1/events/ignored/{id}`.
+
 ## Three syslog targets, deliberately never mixed
 
 - **Global** (`app.audit_syslog`, Settings → Integrations) — every
