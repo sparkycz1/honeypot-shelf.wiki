@@ -270,6 +270,35 @@ that, use `scripts/backup.sh` above. For scheduled off-site copies, a
 superadmin API token can `POST /api/v1/backup` with
 `{"passphrase": "…"}` and save the response body.
 
+**Automatic backups** (same tab, superadmin): switch them on, choose
+"every N hours" (1–744), how many to keep (1–365) and a passphrase. The
+worker then writes the same `.hsbak` file to `backups/` on the `app_data`
+volume (`/app/data`, `DATA_DIR`) and removes all but the newest N.
+
+- The passphrase is stored encrypted in the database so backups can run
+  unattended. It is never shown again; a restore asks for it.
+- The tab lists the stored files with download and delete, shows when the
+  last run was and why it failed, and has **Back up now**.
+- A failed run is recorded on the tab and in the audit log
+  (`backup.auto.run`). There is no notification for it: rules here only
+  cover honeypot alerts and availability.
+- The `app_data` volume is new in 0.59.0 and is mounted into `web` and
+  `worker` by `docker-compose.yml`. With your own compose file, add the
+  same mount to both, or the worker's backups are not visible to the web
+  container.
+- The files sit next to the application. They cover a bad change or a
+  damaged database, not the loss of the host — copy them elsewhere:
+
+```bash
+# newest stored backup, through the REST API
+NAME=$(curl -fsS -H "Authorization: Bearer $TOKEN" https://honeypots.example.com/api/v1/backup/auto | jq -r '.backups[0].name')
+curl -fsS -H "Authorization: Bearer $TOKEN" -o "$NAME" "https://honeypots.example.com/api/v1/backup/auto/files/$NAME"
+```
+
+REST API (superadmin token): `GET`/`PUT /api/v1/backup/auto` (schedule;
+the passphrase is write-only), `POST /api/v1/backup/auto/run`,
+`GET`/`DELETE /api/v1/backup/auto/files/{name}`.
+
 **Restore** (web only): upload the file, enter its passphrase and type
 `RESTORE`. Every table is emptied and refilled in one transaction —
 nothing changes if anything fails — then everyone is signed out and signs
