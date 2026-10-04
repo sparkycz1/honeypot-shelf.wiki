@@ -217,6 +217,15 @@ only take effect on the next `worker`/`beat` restart, since a Celery
 `beat_schedule` entry's `schedule` is a plain value computed once at
 import time. Ported from an identical debcontrol change.
 
+**Event retention** (how long OpenCanary events are kept) is one of those
+fields since 0.67.0: a number of days from 1 to 3650, applied at the next
+daily purge. Unlike the other retention fields it has no "keep forever" —
+leaving it empty falls back to `EVENT_RETENTION_DAYS` from `.env` (90 days
+unless changed), which is also what an instance upgraded from an older
+version keeps using until a value is saved. `GET /api/v1/settings` returns
+the value in force as `event_retention_days`; a change is audited as
+`settings.event_retention.update`.
+
 ## 🗺️ GeoIP and the Map page
 
 Resolves a `HoneypotEvent`'s (or an `AuditLogEntry`'s) source IP to a
