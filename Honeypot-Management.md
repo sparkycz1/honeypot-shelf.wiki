@@ -269,6 +269,13 @@ happened.
 
 ## Small but worth knowing
 
+- **Time range on Monitoring and Activity.** Five presets ending now, plus
+  **Custom range** (From/To in the app's time zone). Dragging across any
+  chart zooms into that stretch: the page reloads with it as the custom
+  range (`?start=&end=`, `monitoring_history.TimeWindow`; at least 5
+  minutes, at most 366 days, never ending in the future). The tab's own
+  auto-refresh, *Refresh now* and the Activity export all stay on that
+  range. Same control and code as debcontrol's.
 - **Monitoring and Logs look and work like debcontrol's.** The
   Monitoring tab is a toolbar (time range, last check, *Refresh now*)
   over a two-column grid of chart cards — OpenCanary service, CPU,
