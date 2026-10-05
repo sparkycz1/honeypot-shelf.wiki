@@ -107,6 +107,29 @@ empty = no limit, up to a week) caps that:
   debounce above. Every event is still stored and shown on the Activity
   tab; throttling only limits the messages.
 
+## Alert types and honeypot health (0.69.0)
+
+**Only these alert types.** Under the alert switch a rule lists the alert
+types OpenCanary reports (`opencanary_logtypes.alert_logtypes()`). With
+none ticked (`NotificationRule.alert_event_types` NULL) the rule sends
+every alert; otherwise `wants_alert()` drops the events of other types
+before throttling, maintenance windows and acknowledgements are applied.
+
+**Three health events** about the honeypot itself, each its own switch:
+
+| Event | Sent when |
+| --- | --- |
+| A disk will be full within a week | the disk forecast expects a mounted filesystem to fill within 7 days (`HEALTH_DISK_FULL_DAYS`) |
+| A system service failed | a systemd unit is in the failed state |
+| A reboot is needed after an update | the facts sweep sees a newer kernel installed than running |
+
+Each is sent **once, when it appears** — `Honeypot.health_announced`
+remembers which mount points / units were already announced, so a
+problem is announced again only after it went away and came back, and
+switching the event on while a problem is ongoing sends nothing for it.
+The message names what is concerned (`{details}`). An acknowledged
+honeypot sends none of them. Rules are still managed in the web UI only.
+
 ## Push and chat channels
 
 Each is a single HTTPS request built by
