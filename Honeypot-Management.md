@@ -171,6 +171,34 @@ The preview simulates exactly the chosen step (`-s`).
 - Audit: `honeypot.package.hold`, `honeypot.package.unhold`,
   `honeypot.update.reboot`, `honeypot.update.rollout_stopped`.
 
+## 🕰️ History tab, notes, inventory export, saved log views
+
+- **History** (`/honeypots/{id}/history`, `app.services.honeypot_timeline`)
+  merges what is already stored about the honeypot itself into one time
+  line: notes (`HoneypotNote`), update runs, reachability transitions
+  (found with a `LAG()` window over `HoneypotReachabilitySample`, never by
+  loading every sample) and audit entries targeting the honeypot. Audit
+  entries are for a superadmin only, like the audit log; read-only
+  look-ups (`*.view`, `*.browse`) are left out. What attackers did is not
+  here — that is the Activity tab and Events. 300 events at most per page;
+  API: `GET /api/v1/honeypots/{id}/timeline?days=&kind=`.
+- **Notes** need write access to the honeypot; the author's name is stored
+  as text so a note outlives the account. Audited as `honeypot.note.add`
+  / `.delete`. API: `POST /api/v1/honeypots/{id}/notes`,
+  `DELETE .../notes/{note_id}`.
+- **Inventory export** (`/honeypots/inventory.csv`) is a read-only report
+  of every honeypot matching the list's current search and tags — unlike
+  `/honeypots/config/export`, which is the structural import/export
+  round trip. Audited as `honeypot.inventory_export`.
+- **Bulk tags**: `POST /honeypots/bulk/tags/add` and `/remove` from the bar
+  under the list; honeypots the account may only read are skipped.
+- **Saved log views** (`SavedLogView`, `app.services.saved_log_views`) keep
+  only the Logs tab's own filters, rebuilt from a fixed list of
+  parameters, never the honeypot — a view is replayed on whichever
+  honeypot's Logs tab it is picked from (and a view of OpenCanary's own
+  log stores no path). Per account. API:
+  `/api/v1/account/saved-log-views`.
+
 ## 🍯 The data model
 
 - **`Company`** — a tenant. One row per customer.
