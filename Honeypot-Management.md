@@ -129,6 +129,48 @@ Initialize or this editor's own defaults. Every successful save also
 tags the honeypot with its now-enabled modules — a manually-added tag
 survives every future save.
 
+## ⬆️ Updates: strategies, held packages, changelogs, rolling runs
+
+An update run (`HoneypotUpdateRun`, `app.ssh.updates`) is always
+`apt-get update`, the chosen upgrade step, `autoremove`/`autoclean`, then
+flatpak/snap if present. Since 0.70.0 the upgrade step is one of:
+
+| Strategy | What runs | When to pick it |
+| --- | --- | --- |
+| `full_upgrade` (default) | `apt-get full-upgrade` | everything; may install new dependencies and remove conflicting packages |
+| `upgrade` | `apt-get upgrade` | never removes or newly installs a package; such updates are held back |
+| `security` | `apt-get install --only-upgrade` of the packages apt's own simulation reports from a `*-security` suite | only security fixes |
+| `dist_upgrade` | `apt-get dist-upgrade` | the older name of `full_upgrade`; still accepted (stored runs, scheduled tasks, API), no longer offered in the forms |
+
+The preview simulates exactly the chosen step (`-s`).
+
+- **Held packages** — "hold"/"release" on the Updates tab run
+  `apt-mark hold|unhold`; the update check reads `apt-mark showhold` into
+  `Honeypot.apt_held_packages`. Needs root or a sudoers entry for
+  `/usr/bin/apt-mark`: Initialize and onboarding grant it, and the
+  readiness check reports a honeypot set up before 0.70.0 that lacks it
+  (re-running onboarding from its Overview adds it).
+- **Changelog** — `apt-get changelog <package>` read live over SSH and cut
+  at the installed version; nothing is stored.
+- **Package names** are validated (`is_safe_package_name`) before they
+  reach a command line, and quoted on top of that.
+- **A scheduled "System update"** has two more choices
+  (`app.tasks.jobs._finish_update_run`):
+  - *Reboot afterwards: only if the update needs it* — after a successful
+    run the honeypot is checked (`/run/reboot-required`, or a newer kernel
+    installed than running), rebooted, and waited for up to 15 minutes.
+    The run records `reboot_outcome`: `not_needed`, `rebooted`,
+    `not_back` or `failed`.
+  - *Honeypots: one at a time* — runs get a `rollout_position` in name
+    order; only the first is enqueued, each next one when the previous
+    succeeded and (after a reboot) answers again. Anything else stops the
+    rollout: the waiting runs are marked failed with the reason.
+- API: `strategy` takes the two new values;
+  `POST`/`DELETE /api/v1/honeypots/{id}/packages/{package}/hold`,
+  `GET /api/v1/honeypots/{id}/packages/{package}/changelog`.
+- Audit: `honeypot.package.hold`, `honeypot.package.unhold`,
+  `honeypot.update.reboot`, `honeypot.update.rollout_stopped`.
+
 ## 🍯 The data model
 
 - **`Company`** — a tenant. One row per customer.

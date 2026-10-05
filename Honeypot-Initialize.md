@@ -102,7 +102,7 @@ or overwriting one already there, by hand or otherwise.
 Alongside the SSH keys above, Initialize grants the connecting account
 the exact scoped, passwordless sudo `app.ssh.readiness`'s "missing
 requirements" banner otherwise asks an operator to fix by hand: `apt-get`
-(checking/running updates), `shutdown` (reboot/power actions), `dmidecode`
+(checking/running updates), `apt-mark` (holding a package back, since 0.70.0), `shutdown` (reboot/power actions), `dmidecode`
 (the RAM speed fact), `systemctl` (the Honeypot Config tab's module
 editor) — plus `flatpak`/`snap` if present. Skipped for a `root`
 connection. Same grant `app.ssh.onboarding` gives its own dedicated
