@@ -82,6 +82,13 @@ the app is running — see [Architecture](Architecture)'s "VPN
 connectivity" section for what this does, which of the two to pick, and
 why it's a separate container.
 
+The NetBird client built into the image is pinned to an exact version by
+`NETBIRD_VERSION` in `.env` (see `.env.example`) — `docker-compose.yml`
+passes it to the build, and a build without it stops with a message
+saying so. Bump it there deliberately, then rebuild: a newer client may
+not read the identity an older one registered, and then needs a fresh
+setup key once.
+
 Then create the first superadmin account:
 
 ```bash

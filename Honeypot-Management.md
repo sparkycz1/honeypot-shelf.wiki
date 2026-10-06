@@ -144,6 +144,11 @@ flatpak/snap if present. Since 0.70.0 the upgrade step is one of:
 
 The preview simulates exactly the chosen step (`-s`).
 
+- **A failed update check stays visible** — the reason (the honeypot was
+  unreachable, or `apt-get update` exited non-zero, with what apt itself
+  printed) is kept in `Honeypot.updates_check_error` until the next check
+  succeeds: a red "check failed" badge in the honeypot list, the full
+  error on the Updates tab.
 - **Held packages** — "hold"/"release" on the Updates tab run
   `apt-mark hold|unhold`; the update check reads `apt-mark showhold` into
   `Honeypot.apt_held_packages`. Needs root or a sudoers entry for
@@ -240,10 +245,13 @@ retention, default 120), this app connects over SSH and reads whatever's
 new in that log, incrementally by byte offset — no setup needed on the
 honeypot side beyond a pinned host key. Backs the **Activity** tab.
 
-**"Online"/"offline"** is `last_seen_at` vs.
+**"OpenCanary reporting"/"OpenCanary silent"** is `last_seen_at` vs.
 `HONEYPOT_OFFLINE_AFTER_SECONDS`, deliberately separate from
 `is_reachable`/`last_ping_at` (a plain SSH-plane ping — see the note on
-[Home](Home)). A poll bumps `last_seen_at` on **any** successful
+[Home](Home)), which the pages call **"SSH reachable"/"SSH
+unreachable"**. Neither is ever labelled just "online": the honeypot
+list, the honeypot's own page, the Dashboard and a company's page show
+both, side by side, each under its own name. A poll bumps `last_seen_at` on **any** successful
 contact with the log, not only when it found a real alert, so a quiet
 but healthy honeypot doesn't sit "offline" forever for lack of attacker
 traffic. The Monitoring tab's **"OpenCanary service"** panel is a third
@@ -405,8 +413,8 @@ happened.
   card, and an older `?path=` link still lands on the right one. The
   **Activity** tab uses the same toolbar and cards (events over time,
   events by type stacked, then sortable tables), and the **Dashboard**'s
-  trends are the same chart cards too — events per day, honeypots online
-  and honeypots with pending updates, one point per day summed over
+  trends are the same chart cards too — events per day, honeypots with
+  OpenCanary reporting and honeypots with pending updates, one point per day summed over
   every company in view, plus the last 24 hours by alert type. There is
   one chart style in the app; debcontrol is the reference for all of it,
   and only colors and logos differ between the two.
