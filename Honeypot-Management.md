@@ -212,7 +212,11 @@ The preview simulates exactly the chosen step (`-s`).
   (found with a `LAG()` window over `HoneypotReachabilitySample`, never by
   loading every sample) and audit entries targeting the honeypot. Audit
   entries are for a superadmin only, like the audit log; read-only
-  look-ups (`*.view`, `*.browse`) are left out. What attackers did is not
+  look-ups (`*.view`, `*.browse`, a manual `*.refresh`, following a log
+  live) are left out, and a terminal's `open`/`close` pair is shown as one
+  "terminal session" entry with its duration
+  (`honeypot.terminal.session`). The audit log itself still has every
+  entry. What attackers did is not
   here — that is the Activity tab and Events. 300 events at most per page;
   API: `GET /api/v1/honeypots/{id}/timeline?days=&kind=`.
 - **Notes** need write access to the honeypot; the author's name is stored
@@ -370,6 +374,13 @@ geoip`), since a company's own LAN-facing traffic or a login through an
 internal proxy has no real-world location to show, and would otherwise
 just waste a lookup MaxMind's database has no record for anyway.
 
+Such an address is not left blank on the pages: Events, an event's
+detail and a source's page say **"internal network"** where a location
+would be (`geoip_display.is_internal_address`: RFC 1918, carrier-grade
+NAT, loopback, link-local, IPv6 unique-local), and the Map lists the ten
+**most frequent internal sources** under the world map — on an
+installation that only watches a LAN that table is the whole picture.
+
 **Needs a database this app never bundles** (redistributing MaxMind's
 GeoLite2 data isn't allowed under their license) — Settings → **GeoIP**
 takes a primary and backup download URL instead (both stored encrypted,
@@ -410,6 +421,22 @@ enrichment, not part of the tamper-evident record of what actually
 happened.
 
 ## Small but worth knowing
+
+- **Repeated events share a row.** Identical events in a row — same
+  honeypot, type, source address and port, within a minute (SNMP and port
+  scans arrive several to the second) — are one row marked "2×" on Events
+  and on a honeypot's Activity tab (`event_search.group_repeats`). Only
+  the display folds; every event is stored, counted and exported.
+- **A panel that refreshes the whole page does it quietly.** The
+  Dashboard, Map, Audit log and Companies panels are marked
+  `data-quiet-swap`: `quiet-swap.js` drops a response identical to the
+  previous one instead of swapping it in, and such a swap is never
+  tinted. Small panels (a status badge, the update panel) still flash
+  briefly when they change.
+- **The honeypot list's bulk bar** shows once a row is ticked
+  (`bulk-select.js`, `data-bulk-bar`), with Restart / Shut down / Delete
+  set apart. Under 760 px the table becomes one card per honeypot — CSS
+  only, from each cell's `data-label`.
 
 - **Time range on Monitoring and Activity.** Five presets ending now, plus
   **Custom range** (From/To in the app's time zone). Dragging across any
