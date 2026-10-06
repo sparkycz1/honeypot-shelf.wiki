@@ -78,6 +78,17 @@ later — revoke and create a new one):
   A token whose companies have all been deleted sees nothing.
 - Neither kind can register a honeypot through `POST /api/inform`.
 
+### A password set by an administrator must be replaced
+
+A local account created by a superadmin, or one whose password a
+superadmin reset, carries `User.must_change_password`. It can sign in
+with that password and then do exactly one thing: choose its own on
+`/account/password`. `app.auth.middleware` sends every other page there
+(a JSON request gets 403), and the terminal and live-update WebSockets
+refuse the session (`app.auth.sessions.must_change_password_first`). The
+new password has to differ from the old one. Not enforced while a
+superadmin is impersonating the account; API tokens are unaffected.
+
 ### Sign-in policy (Settings → Security)
 
 Superadmins set, on Settings → Security:

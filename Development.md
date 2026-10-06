@@ -144,6 +144,17 @@ Wrap it in `{{ t(request, "area.key") }}` in the template, then add
 in one locale falls back to English, but a key added to only one file is
 an oversight, not a feature — see `app/i18n/__init__.py`'s docstring).
 
+**A string with a count** takes `count=` —
+`t(request, "dashboard.companies_count", count=n)` — and may have
+`key.one` and (in Czech) `key.few` variants next to the plain key, which
+is the form for 0 and for five or more: "1 firma", "3 firmy", "5 firem".
+Never write "honeypot(s)" or "událost(í)".
+
+**Czech texts** use formal address (vykání), Czech names for every page
+and tab (Přehled, Nastavení, Inicializace, …), and "událost" for an
+OpenCanary event — not "event" or "alert"; "upozornění" is a
+notification. `tests/test_czech_texts.py` trips on the common slips.
+
 ## Running it locally against real infrastructure
 
 ```bash
