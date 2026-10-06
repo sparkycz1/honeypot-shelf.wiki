@@ -9,6 +9,34 @@ scheduling). This page covers what's genuinely different: how a
 honeypot gets provisioned, reached, and how its own OpenCanary events
 get in.
 
+## 🔑 When a honeypot's SSH host key changes
+
+Every connection checks the server's key against the pinned fingerprint
+and is refused on a mismatch — that never changes. What a mismatch used
+to look like, though, was just "OpenCanary silent" with no reason given.
+A legitimate change is common enough: a reinstall, or a cloud-init VM
+moved to another cluster, where a new instance id makes cloud-init
+regenerate the host keys (`ssh_deletekeys: false` in the user-data
+avoids that).
+
+The OpenCanary log poll — the one connection every pinned honeypot gets
+regularly — records what the server presented instead
+(`Honeypot.host_key_changed_fingerprint`/`host_key_changed_at`):
+
+- the **Overview** shows a warning with the pinned and the presented
+  fingerprint, the honeypot list and the status line an **"SSH key
+  changed"** badge;
+- the honeypot's **settings** get an **"Accept the new key"** button
+  (confirmation, audited as `honeypot.host_key.trust` with the previous
+  fingerprint). Verify the fingerprint on the machine's own console
+  first — `ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub` — an unexplained
+  change can mean something is intercepting the connection;
+- with no change noticed, the same section offers to look at the key the
+  server presents right now and pin that instead.
+
+Nothing is trusted automatically, and the record clears on its own when
+the pinned key answers again.
+
 ## 🌱 Provisioning a brand-new device
 
 [Initialize](Honeypot-Initialize) is the one write path that SSHes
