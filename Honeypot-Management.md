@@ -164,10 +164,11 @@ The Config tab's **MAC address** section (and an optional field on
 address, so on its network it reads as a printer, a camera or a switch
 rather than a Raspberry Pi.
 
-- **Choosing one**: type it in, or search for a manufacturer and pick
-  it — the app takes one of that manufacturer's prefixes, makes up the
-  rest at random, and "Draw another" draws again
-  (`app.services.mac_vendors`).
+- **Choosing one**: type it in, or pick a manufacturer from a drop-down
+  with a search box (it opens with the manufacturers that have the most
+  prefixes and narrows as you type; `combo.js`) — the app takes one of
+  that manufacturer's prefixes, makes up the rest at random, and "Draw
+  another" draws again (`app.services.mac_vendors`).
 - **The manufacturer list** is not shipped. Settings → Integrations →
   "MAC address manufacturers" holds its address and how often to download
   it again (default 168 hours, looked at hourly); it is **empty by
