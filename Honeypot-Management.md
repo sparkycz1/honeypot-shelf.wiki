@@ -157,6 +157,43 @@ Initialize or this editor's own defaults. Every successful save also
 tags the honeypot with its now-enabled modules — a manually-added tag
 survives every future save.
 
+## 🎭 MAC address: looking like another manufacturer's device
+
+The Config tab's **MAC address** section (and an optional field on
+[Initialize](Honeypot-Initialize)) gives the honeypot a different MAC
+address, so on its network it reads as a printer, a camera or a switch
+rather than a Raspberry Pi.
+
+- **Choosing one**: type it in, or search for a manufacturer and pick
+  it — the app takes one of that manufacturer's prefixes, makes up the
+  rest at random, and "Draw another" draws again
+  (`app.services.mac_vendors`).
+- **The manufacturer list** is not shipped. Settings → Integrations →
+  "MAC address manufacturers" holds its address and how often to download
+  it again (default 168 hours, looked at hourly); it is **empty by
+  default**, and until it is set only typing works. Format: one prefix
+  per line — six hex digits, a tab or spaces, the name
+  (`000C29<TAB>VMware, Inc.`). Only a public http(s) address is fetched,
+  10 MB at most, and something that is not a list replaces nothing.
+- **On the honeypot** (`app.ssh.mac_address`) it is one systemd unit,
+  `honeypotshelf-mac.service`, running `ip link set … address …` on the
+  default-route interface before `network-pre.target` — ahead of
+  NetworkManager, systemd-networkd, ifupdown and dhcpcd alike, which all
+  keep the address an interface already has. Deliberately not a `.link`
+  file: only the first matching one applies, so ours would replace the
+  distribution's interface-naming policy.
+- **It takes effect at the next reboot, never live.** Changing it under
+  the running connection would cut this app's own SSH session. With DHCP
+  the honeypot then usually comes back on a **different IP address** —
+  change it in the honeypot's settings afterwards.
+- **Refused while root is read-only** (see above): the unit would be gone
+  at the very boot it is meant for.
+- **"Return to the hardware address"** removes the unit. The hardware
+  address is never overwritten anywhere.
+
+Needs write access to that honeypot; both actions are audited
+(`honeypot.mac_address.set` / `.reset`).
+
 ## ⬆️ Updates: strategies, held packages, changelogs, rolling runs
 
 An update run (`HoneypotUpdateRun`, `app.ssh.updates`) is always
