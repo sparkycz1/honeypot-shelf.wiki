@@ -8,6 +8,10 @@
 uv sync                # installs into .venv, including dev dependencies
 ```
 
+Needs **uv 0.13 or newer** (`required-version` in `pyproject.toml`): the
+project pins Python 3.14.8 in `.python-version`, which older uv releases
+can't download.
+
 No bare-metal run path (see [Installation](Installation)) — but tests run
 against in-memory SQLite, not real Postgres, so `uv sync` alone is enough
 for lint/type-check/tests.

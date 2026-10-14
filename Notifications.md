@@ -130,6 +130,22 @@ switching the event on while a problem is ongoing sends nothing for it.
 The message names what is concerned (`{details}`). An acknowledged
 honeypot sends none of them. Rules are still managed in the web UI only.
 
+## Watched files and warranties
+
+Two more switches on a rule:
+
+| Event | Sent when |
+| --- | --- |
+| A watched file changed (0.79.0) | a [watched file](Honeypot-Management#watched-files-0790) changed, vanished or appeared at a facts refresh; the message names the path, never the changed lines |
+| A warranty ends soon (0.81.0) | checked every morning (`announce_warranties`, 08:07): a honeypot's recorded warranty end is within the rule's own number of days (1–365, 60 by default) |
+
+A watched-file change is a security signal, like a new alert: an
+acknowledgement does not withhold it, and a maintenance window mutes it
+only with "Also mute new-alert notifications" set. A warranty is
+announced once per rule and recorded end date, so a renewed warranty is
+announced again when its own time comes, and only to rule owners who
+may write the honeypot.
+
 ## Push and chat channels
 
 Each is a single HTTPS request built by

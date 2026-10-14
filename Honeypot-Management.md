@@ -242,6 +242,118 @@ The preview simulates exactly the chosen step (`-s`).
 - Audit: `honeypot.package.hold`, `honeypot.package.unhold`,
   `honeypot.update.reboot`, `honeypot.update.rollout_stopped`.
 
+### Update batches (0.78.0)
+
+An update started on several honeypots at once is an `UpdateBatch`
+(`app.services.update_batches`). **Update batches** (`/batches`, linked
+from the honeypot list's More menu) lists the newest 50 with done,
+running, waiting and failed counts; a batch's page lists its honeypots in
+name order (the order a rolling update goes through them). The page is
+open to every account that may write, and each batch is narrowed to the
+honeypots that account may write — it used to sit under the
+superadmin-only `/companies` router, and the old
+`/companies/batches/<id>` address still redirects.
+
+- **Run again where it failed** starts a new batch on exactly the failed
+  honeypots, same strategy and reboot choice, rolling again if the first
+  one was. Audited as `update_batch.retry`.
+- A single honeypot's run links back to its batch, with a strip of every
+  honeypot in the batch and its state.
+- **Stale runs are reaped**: every 10 minutes (`fail_stale_update_runs`)
+  a run still "running" 15 minutes past the update timeout — its worker
+  died, typically because Honeypot Shelf itself restarted — is marked
+  failed, saying the honeypot may be partly updated; a rolling batch
+  waiting on it stops the usual way. Audited as
+  `honeypot_update_runs.reap`.
+- API: `GET /api/v1/companies/batches`, `GET .../batches/{id}` (with
+  counts), `POST .../batches/{id}/retry` (409 while running or when
+  nothing failed).
+
+## 📅 Scheduling → Calendar (0.80.0)
+
+`/scheduling/calendar` (`?month=YYYY-MM`, `app.services.month_calendar`)
+shows one month, Monday first. Scheduled tasks appear on every day they
+are due, computed from each task's cron expression in its own time zone
+(more than three runs a day collapse into one line with the count;
+disabled tasks are dimmed). Maintenance windows appear on every day they
+cover, update batches on the day they started with their failure count.
+Days are days of the instance's `TZ`. Scoped like the pages it links to:
+tasks the account may see, windows of companies it may write, batches
+narrowed to honeypots it may write. API:
+`GET /api/v1/scheduling/calendar?month=YYYY-MM`.
+
+## Watched files (0.79.0)
+
+A honeypot's Overview links to **Watched files** (`app.services.
+watched_files`, `HoneypotWatchedFile`): up to 20 absolute paths read at
+every facts refresh (`check_watched_files`) and on "Read them now". The
+first reading is the baseline; after that a changed, vanished or newly
+appeared file
+
+- shows on the History tab with its line counts (`+3 / -2 lines`),
+- goes to notification rules with "A watched file changed" switched on
+  (see [Notifications](Notifications#watched-files-and-warranties)),
+- can be opened as a diff against the previous version.
+
+**How it reads.** The read script is written to a fresh
+`/tmp/.honeypotshelf-watch-*` file and run with `sudo -n bash`, which
+the onboarding sudoers rule already allows — nothing is added to
+sudoers; without the grant it runs as the login account.
+
+**Defaults** until someone edits the list
+(`Honeypot.watched_files_customized`): `/etc/opencanaryd/opencanary.conf`,
+`/etc/ssh/sshd_config`, `/etc/passwd`, `/etc/sudoers`,
+`/root/.ssh/authorized_keys` and the login account's own
+`authorized_keys` (home looked up with `getent`, never `~`). Saving the
+list once, even empty, replaces the defaults for good.
+
+**Who sees what.** The current and previous content are stored
+encrypted (`scripts/reencrypt_secrets.py` covers them). Everyone who can
+see the honeypot sees which files are watched and when they changed; the
+diff and editing the list need write access. History and notifications
+never contain the changed lines. Audited as
+`honeypot.watched_files.update` and `honeypot.watched_file.change`.
+API: `GET`/`PUT /api/v1/honeypots/{id}/watched-files`,
+`GET .../watched-files/{file_id}/diff` (write).
+
+## 🧰 Hardware and warranties (0.81.0)
+
+A physical honeypot's Overview has a **Hardware** panel
+(`app.services.hardware_inventory`): vendor, model and serial number,
+read with the facts — from DMI on a PC, from the device tree on a
+Raspberry Pi (`Raspberry Pi 4 Model B Rev 1.4` and its serial). Vendor
+placeholders such as "To Be Filled By O.E.M." count as unknown, and a
+value read once is kept when a later reading fails. Not shown for a VM or
+container (`systemd-detect-virt`) — its hardware is its host's; an
+unclassified one is treated as possibly physical.
+
+Purchase date, warranty end, a note and (when the hardware gives none or
+a wrong one) the serial number are entered by hand by accounts that may
+write the honeypot (`honeypot.asset.update`). A warranty ending within 60
+days is marked with the days left; an ended one as ended.
+
+**Honeypots → More actions → Hardware and warranties**
+(`/honeypots/hardware`) lists every physical honeypot the account may
+see, soonest-ending warranty first. A rule can announce a warranty
+ending soon — see [Notifications](Notifications#watched-files-and-warranties).
+API: `GET /api/v1/hardware-inventory`, `PUT /api/v1/honeypots/{id}/asset`
+(the whole record — a field left out is cleared), and `"hardware"` on
+`GET /api/v1/honeypots/{id}` (`null` for a VM).
+
+## ⚖️ Comparing two honeypots (0.81.0)
+
+Tick exactly two honeypots in the list and press **Compare**
+(`/honeypots/compare`, `app.services.honeypot_compare`). It shows facts
+(hostname, OS, kernel, architecture, CPU, cores, RAM, hardware, and the
+disks, filesystems and addresses only one has), installed packages only
+one has or in a different version, and systemd units only one has or in
+a different state — differing rows highlighted, "Swap sides" to turn it
+round, the first 500 rows per list. Built purely from what each honeypot
+reported at its last refresh; nothing is run. Both must be honeypots the
+account may write, since packages are for the accounts that maintain a
+honeypot. API: `GET /api/v1/honeypots/compare?a=<id>&b=<id>` (no row
+limit).
+
 ## 🕰️ History tab, notes, inventory export, saved log views
 
 - **History** (`/honeypots/{id}/history`, `app.services.honeypot_timeline`)

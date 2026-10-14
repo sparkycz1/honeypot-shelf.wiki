@@ -30,6 +30,28 @@ happened. See [Honeypot Management's "Live updates over
 WebSocket"](Honeypot-Management#small-but-worth-knowing) for how that
 mechanism works across the app.
 
+## Terminal session recordings (0.79.0)
+
+Off by default; a superadmin turns it on under Settings → Security →
+**Terminal session recording** (`settings.terminal_recording.update`).
+While on, everything a browser terminal session prints is stored with its
+timing and every resize — keystrokes are never recorded — and the
+terminal page says so before the session starts. Each recording is
+compressed and encrypted at rest, capped at 4 MB of output (a longer
+session keeps running, its recording is marked "cut short"), and the
+audit entry of the closed session carries the recording's id.
+
+**Audit → Terminal recordings** (`/audit/terminal-recordings`,
+superadmin-only like this log) lists them, optionally for one honeypot,
+and replays one in the same terminal the live session uses: play/pause,
+back to start, 1×–16×, long pauses shortened. Watching one is audited
+(`terminal.recording.view`). Recordings have their own retention, 30 days
+by default (empty keeps them forever), purged daily by
+`purge_old_terminal_recordings` — also after recording was turned off.
+API: `GET /api/v1/terminal-recordings` (`?honeypot_id=`) and
+`GET /api/v1/terminal-recordings/{id}` with its events (superadmin;
+reading one is audited).
+
 ## Tamper-evident by construction
 
 Every entry is hash-chained: `entry_hash` covers this entry's own
