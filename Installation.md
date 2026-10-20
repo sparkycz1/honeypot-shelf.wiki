@@ -207,6 +207,40 @@ Afterwards it removes the images the stack no longer uses — the previous
 Honeypot Shelf build and any image a version bump replaced (only this
 stack's own, never another project's); `--no-cleanup` keeps them.
 
+### From the web UI or the REST API
+
+Since 0.82.0 a superadmin can do the same from **Settings → Update**:
+the tab shows the running version, the version on offer and its new
+commits, a **Check now** and an **Update to …** button, and the outcome
+and output of the last update, live (Honeypot Shelf restarts in the
+middle; the page picks up again once it is back).
+
+The app container still has no Docker socket and no access to the
+checkout. A small helper on the host does the work instead — install it
+once, as root, in the checkout:
+
+```bash
+sudo ./scripts/install_update_watcher.sh            # install / reinstall
+sudo ./scripts/install_update_watcher.sh --uninstall
+```
+
+It sets up a systemd path unit (`honeypotshelf-update.path`) that watches
+`self-update/request/`, a directory the `web` container may write into:
+the buttons only drop an empty `check` or `upgrade` file there (the name
+decides, the content is never read). The unit then runs
+`scripts/self_update.py` as the checkout's owner — `git fetch` for a
+check, `./scripts/upgrade.sh` for an update — and writes the result into
+`self-update/status/`, which the container can only read. A daily timer
+(`honeypotshelf-update-check.timer`) checks on its own. The checkout's
+owner needs Docker access, exactly as for running `upgrade.sh` by hand;
+logs are in `journalctl -u honeypotshelf-update.service`. Without the
+helper the tab says how to install it and how to update by hand.
+
+REST API (superadmin token): `GET /api/v1/settings/update`,
+`POST /api/v1/settings/update/check`, `POST /api/v1/settings/update/upgrade`.
+Both requests are in the audit log (`settings.app_update.check`,
+`settings.app_update.upgrade`).
+
 ## Stopping and starting
 
 ```bash
