@@ -18,7 +18,7 @@ a long single document doesn't get harder to search as this app grows:
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Language | Python 3.14 (image `python:3.14.8-slim`, pinned by digest) | |
+| Language | Python 3.15 (image `python:3.15.1-slim`, pinned by digest) | fuzzing (Atheris) still runs on 3.14 until Atheris ships 3.15 wheels |
 | Web framework | FastAPI | async, OpenAPI schema for free |
 | Templates / UI | Jinja2 + [htmx](https://htmx.org) 2.0.11 (vendored locally) | no SPA build, no CDN; Swagger UI 5.33.1 and xterm.js 6.0.0 vendored the same way |
 | Database | PostgreSQL 18 (`postgres:18.6`) | via `asyncpg` + SQLAlchemy 2.1 (async) |
@@ -150,7 +150,7 @@ remaining legacy value in one idempotent pass.
 
 Not **certified** — that needs a NIST-validated crypto module (a build/
 deployment decision, not application code), and the stock
-`python:3.14-slim` image isn't one. What the app *does* control: never
+`python:3.15-slim` image isn't one. What the app *does* control: never
 relying on an algorithm FIPS wouldn't approve, so a deployment that
 needs real certification only swaps the crypto module underneath.
 
