@@ -89,6 +89,24 @@ see. It also tries a few interactions that need the page's scripts (the
   change by hand; it prints a `SESSION_TOKEN` for the `session` cookie.
 - A new page: add its path to `PAGES` in `e2e/test_pages.py`.
 
+## Screenshots
+
+The images in the README and this wiki come from the real app:
+`e2e/screenshots.py` starts the same in-memory app as `e2e/serve.py`, adds
+a made-up fleet (three companies, a handful of honeypots, a day of
+attacks from documentation-range addresses, schedules and a maintenance
+window), and saves one PNG per page into `docs/screenshots/`.
+
+```bash
+uv sync --group e2e
+uv run playwright install chromium
+uv run python -m e2e.screenshots
+```
+
+`CHROMIUM_PATH=/path/to/chrome` uses a browser already on the machine.
+Retake them when a page visibly changes, and commit the PNGs with the
+change; a new page worth showing goes into `PAGES` in that script.
+
 ## Files shared with debcontrol
 
 The two apps are meant to look and work the same. The files listed in

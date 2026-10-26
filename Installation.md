@@ -6,32 +6,29 @@
 
 ```bash
 git clone https://github.com/sparkycz1/honeypot-shelf.git
-cd honeypotshelf
+cd honeypot-shelf
 python3 scripts/setup.py
 ```
 
-`scripts/setup.py` is a self-contained, pure-stdlib wizard (needs only a
-system `python3` and Docker — nothing from this project's own virtualenv):
-generates every secret (`SECRET_KEY`, `ENCRYPTION_KEY`,
-`POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `INFORM_TOKEN`),
-asks a handful of questions (timezone, whether to use the bundled Caddy
-reverse proxy and its domain/email, whether to add the optional VPN
-sidecar (`docker-compose.vpn.yml` — no provider/key/config asked here,
-that's all Settings → VPN once the app is running, see
-[Architecture](Architecture)'s "VPN connectivity" section), whether the
-app's port should only accept local connections, the facts/reachability
-check intervals, event retention, the deploy-wide default UI language
-(`DEFAULT_LANGUAGE` — what a fresh account/anonymous request renders in;
-anyone can still switch for themselves any time in My account →
-Language), the superadmin password (typed twice, masked — no
-auto-generate option any more, so it's never echoed or printed anywhere)
-and the host port), writes `.env`, applies the
-Alembic migration, brings the stack up, waits for it to become healthy,
-and creates the first superadmin account (`admin`). Re-running against an
-existing `.env` just tops it up with any new `.env.example` variables and
-restarts the stack (auto-detecting whether Caddy/the VPN sidecar were
-running, same as [`scripts/upgrade.sh`](#updating) does) — never
-regenerates secrets or touches your data.
+`scripts/setup.py` is a self-contained wizard — it needs only a system
+`python3` and Docker. It:
+
+1. 🔐 **generates every secret** (`SECRET_KEY`, `ENCRYPTION_KEY`,
+   `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `INFORM_TOKEN`);
+2. ❓ **asks a few questions** — time zone, the bundled Caddy reverse proxy
+   (domain and email), the optional VPN sidecar, whether the port should
+   only accept local connections, check intervals, event retention, the
+   default UI language, the host port, and the superadmin password (typed
+   twice, never printed);
+3. 🚀 **writes `.env`, applies the database migration, starts the stack**,
+   waits until it is healthy and creates the first superadmin, `admin`.
+
+Running it again on an existing installation only adds new
+`.env.example` variables and restarts the stack, like
+[`scripts/upgrade.sh`](#updating) — it never regenerates secrets or
+touches your data. The VPN provider itself is set up later in
+Settings → VPN, see
+[VPN connectivity](Honeypot-Management#-vpn-connectivity-netbird-or-wireguard).
 
 Once it finishes, log in and create at least one `Company` and one
 `Honeypot` from the Companies/Honeypots pages (both superadmin-only) —
@@ -52,6 +49,12 @@ python3 scripts/generate_secrets.py
 Paste the printed values (`SECRET_KEY`, `ENCRYPTION_KEY`,
 `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `INFORM_TOKEN`)
 into `.env`. Optionally set `TZ` (e.g. `Europe/Prague`); defaults to UTC.
+Every variable is explained on [Configuration](Configuration).
+
+> [!TIP]
+> Once the app sits behind TLS, set `APP_ENV=production` in `.env`: session
+> cookies are then marked `Secure` and browsers get HSTS.
+
 Then:
 
 ```bash
@@ -61,7 +64,7 @@ docker compose up -d --build
 `alembic/versions/` already ships the initial schema migration; the
 one-shot `migrate` service applies it automatically (`alembic upgrade
 head`) before `web`/`worker`/`beat` start. Need a new migration? See
-[Development.md](Development#adding-a-migration).
+[Development](Development#adding-a-migration).
 
 The app listens on `APP_PORT` (default `8080`, plain HTTP, all interfaces
 by default — meant to sit behind a TLS-terminating reverse proxy; set
@@ -78,8 +81,8 @@ and 443/udp, then
 If a honeypot sits behind a NAT with no port forwarded to it, add
 `-f docker-compose.vpn.yml` too (combine freely with `docker-compose.caddy.yml`
 above) and connect either NetBird or WireGuard from Settings → VPN once
-the app is running — see [Architecture](Architecture)'s "VPN
-connectivity" section for what this does, which of the two to pick, and
+the app is running — see [VPN
+connectivity](Honeypot-Management#-vpn-connectivity-netbird-or-wireguard) for what this does, which of the two to pick, and
 why it's a separate container.
 
 The NetBird client built into the image is pinned to an exact version by
@@ -209,7 +212,7 @@ stack's own, never another project's); `--no-cleanup` keeps them.
 
 ### From the web UI or the REST API
 
-Since 0.82.0 a superadmin can do the same from **Settings → Update**:
+A superadmin can do the same from **Settings → Update**:
 the tab shows the running version, the version on offer and its new
 commits, a **Check now** and an **Update to …** button, and the outcome
 and output of the last update, live (Honeypot Shelf restarts in the
@@ -323,7 +326,7 @@ volume (`/app/data`, `DATA_DIR`) and removes all but the newest N.
 - A failed run is recorded on the tab and in the audit log
   (`backup.auto.run`). There is no notification for it: rules here only
   cover honeypot alerts and availability.
-- The `app_data` volume is new in 0.59.0 and is mounted into `web` and
+- The `app_data` volume is mounted into `web` and
   `worker` by `docker-compose.yml`. With your own compose file, add the
   same mount to both, or the worker's backups are not visible to the web
   container.
@@ -396,7 +399,7 @@ from — run `upgrade.sh` afterward if you need to move it forward.
 
 Every secret this app stores (honeypot passwords/private keys, LDAP/OIDC
 client secrets, NetBird/WireGuard config, TOTP secrets) has used
-AES-256-GCM since v0.17.0 — see
+AES-256-GCM for a long time now — see
 [Architecture → FIPS alignment](Architecture#fips-alignment). A value
 encrypted by an older version is still read transparently forever
 (nothing breaks by doing nothing), but a deployment that would rather not

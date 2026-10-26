@@ -19,7 +19,7 @@ needed) so the app is only reachable through this proxy.
   TLS 1.3 over HTTP/2 (below, without the HTTP/3 section) works fine and
   is much simpler to set up.
 
-## ⚙️ Base config: TLS 1.3 only, reverse proxy to Honeypot Shelf
+## 🔧 Base config: TLS 1.3 only, reverse proxy to Honeypot Shelf
 
 ```nginx
 server {

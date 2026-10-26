@@ -13,6 +13,9 @@ a long single document doesn't get harder to search as this app grows:
 | [🍯 Honeypot Management](Honeypot-Management) | Provisioning, VPN connectivity, the Config tab, the data model, how events arrive, syslog targets |
 | [📝 Audit Log](Audit-Log) | Hash-chain integrity, retention, export, SIEM forwarding |
 | [🔔 Notifications](Notifications) | Rules, scope, wording, the SSRF guard on webhooks |
+| [⏱️ Scheduling](Scheduling) | Scheduled tasks, maintenance windows, the calendar |
+| [🌐 REST API](REST-API) | Tokens, every endpoint, what is still web-only |
+| [⚙️ Configuration](Configuration) | Every `.env` variable and Settings tab |
 
 ## 🧱 Stack
 
@@ -67,39 +70,34 @@ over SSH and read whatever's new in OpenCanary's own log. See
 
 ```
 app/
-  audit.py      the single audit-log write path (hash chaining, verification) — from debcontrol, unchanged
-  auth/         login (local/LDAP/OIDC), sessions, TOTP, WebAuthn, per-user API tokens,
-                company scoping (app/auth/scope.py) — see Authentication & RBAC
-  core/         config (pydantic-settings), logging, encryption, CSRF, editable app settings
-  db/           SQLAlchemy models + async session
-  schemas/      Pydantic schemas for forms
-  services/     logic shared between routes (e.g. honeypot online/offline status)
-  tasks/        Celery app (beat schedule, fork-safety hook) + the daily job bodies
-  web/          FastAPI routers, Jinja2 templates, static files
-alembic/        DB migrations
-wiki/           this documentation
+  audit.py        the single audit-log write path (hash chaining, verification)
+  audit_syslog.py forwarding audit entries to syslog
+  auth/           login (local/LDAP/OIDC), sessions, TOTP, WebAuthn, per-user API tokens,
+                  company scoping (app/auth/scope.py) — see Authentication & RBAC
+  core/           config (pydantic-settings), logging, encryption, CSRF, editable app settings
+  db/             SQLAlchemy models + async session
+  i18n/           translations (locales/en.json, locales/cs.json)
+  scheduling/     scheduled-task actions, cron parsing, target scoping
+  schemas/        Pydantic schemas for forms and the API
+  services/       logic shared between routes (events, status, GeoIP, notifications, ...)
+  ssh/            everything that talks to a honeypot over SSH
+  tasks/          Celery app (beat schedule, fork-safety hook) + the job bodies
+  web/            FastAPI routers, Jinja2 templates, static files
+alembic/          DB migrations
+docs/screenshots/ the images used in the README and this wiki
+e2e/              browser smoke test, demo server, screenshot script
+fuzz/             Atheris fuzz targets
+scripts/          setup, upgrade, backup/restore, admin helpers
+wazuh/            Wazuh decoders and rules for the syslog output
 ```
 
-## 🌐 The REST API: read and write, mirroring the web UI
+## 🌐 The REST API
 
-Authenticated with a per-user API token (`Authorization: Bearer`), not
-a session cookie. A token can do whatever its owning account currently
-permits, company-scoped exactly like the web UI — a second door into
-the same house, not a looser one.
-
-**Deliberately still web-UI-only**: SSH key rotation, LDAP/OIDC config,
-and syslog forwarding (secret/credential surfaces or lock-out risk,
-meant to be handled deliberately by a human); the interactive SSH
-terminal (inherently interactive, no REST shape); the "Fix it"
-readiness flow's one-time password (same secret-handling reason as key
-rotation); Impersonate (see [Authentication & RBAC](Authentication-RBAC#impersonate-a-superadmin-signing-in-as-another-account));
-the whole-application restore (it replaces every account and token,
-including the caller's — `POST /api/v1/backup` makes the backup itself).
-
-`GET /api/v1/events` (+ `/export`, CSV or JSON) is the read surface over
-`HoneypotEvent` — filterable, paginated on the list endpoint. Mirrors
-the audit log's own CSV-export shape (spreadsheet-formula-injection
-guard included).
+Authenticated with a per-user API token (`Authorization: Bearer`), not a
+session cookie. A token can do whatever its owning account currently
+permits, company-scoped exactly like the web UI — a second door into the
+same house, not a looser one. Every endpoint, the token options and the
+parts that are still web-only are on [REST API](REST-API).
 
 ## 🔒 Security model
 
@@ -142,8 +140,8 @@ roles.
 
 Every `*_encrypted` column is **AES-256-GCM** — a fresh random nonce
 per value. `decrypt_secret` still transparently reads the older Fernet
-(AES-128-CBC) format this app used before v0.17.0, so nothing needs an
-immediate migration; `scripts/reencrypt_secrets.py` upgrades every
+(AES-128-CBC) format older versions used, so nothing needs an immediate
+migration; `scripts/reencrypt_secrets.py` upgrades every
 remaining legacy value in one idempotent pass.
 
 ### FIPS alignment

@@ -14,7 +14,7 @@ pointing at an address, or **Docker labels** via Traefik's own Docker
 provider. The file provider is simpler when Honeypot Shelf and Traefik
 aren't in the same Compose project (the default here).
 
-## ⚙️ Static config (`traefik.yml`)
+## 🔧 Static config (`traefik.yml`)
 
 ```yaml
 entryPoints:
@@ -95,7 +95,7 @@ Traefik *container*, not the host — either run Traefik with
 (commonly `172.17.0.1`, check `ip addr show docker0`) in the service URL
 above.
 
-## 🏷️ Alternative: Docker label-based discovery
+## 🔖 Alternative: Docker label-based discovery
 
 If you'd rather use Traefik's Docker provider (labels on the `web`
 container) instead of the file provider above, `web` and Traefik need to

@@ -2,60 +2,72 @@
 
 *A blank device walks in a plain OS install and walks out a convincing liar.*
 
-**Initialize** (top nav, visible to anyone with write access —
-company-scoped `READ_WRITE` or superadmin) provisions a **brand new**
-device into a working OpenCanary honeypot over SSH, in one run: base +
-admin-tool packages, a Python venv with OpenCanary/scapy/pcapy-ng, the
-`opencanary.service` systemd unit, locale (English + Czech, matching this
-app's own two) and timezone (Europe/Prague), a full `apt` upgrade, the
-team's `vim`/`bash.bashrc` config, hostname/`/etc/hosts`, at most one of
-[NetBird](https://netbird.io) or [WireGuard](https://www.wireguard.com)
-(see [Architecture](Architecture)'s "VPN connectivity" section for how
-this relates to Honeypot Shelf's own, independent VPN choice in Settings
-→ VPN), generating OpenCanary's config (`opencanaryd --copyconfig`), and
-host-side prep for the two modules that need it beyond `enabled: true`
-(see "Modules prepared, not enabled" below — confirmed against
-[OpenCanary's own wiki](https://github.com/thinkst/opencanary/wiki)).
-Adapted from the team's own Ansible playbook — see `app.ssh.initialize`'s
-module docstring for why this runs as one shell script instead of a real
-`ansible-playbook` invocation.
+**Initialize** turns a freshly installed device into a working OpenCanary
+honeypot over SSH, in one run you watch live. Anyone with write access
+(on any company) or a superadmin sees it in the top navigation.
 
-**Six supported OS releases, auto-detected — nothing to pick on the
-form.** The two newest releases of each of Raspberry Pi OS, Debian, and
-Ubuntu (LTS, Desktop or Server — indistinguishable over plain SSH) — see
-`app.ssh.platform_detect.SUPPORTED_RELEASES` for the exact list. Right
-after connecting, a quick read-only probe (`/etc/os-release` plus
-`command -v raspi-config`) decides which; an unsupported OS is refused
-before any change is made, with a clear error naming what's supported.
-Only one thing actually differs by platform — where OpenCanary's own log
-lives (a tmpfs ramdisk on a device with raspi-config, to spare an SD
-card the write wear the read-only-root toggle exists for — see
-[Honeypot Management](Honeypot-Management)'s own Config-tab section —
-or a plain persistent path otherwise, since Debian/Ubuntu typically
-aren't running off an SD card at all). Every other step is identical
-across all six.
+```mermaid
+flowchart LR
+    A["🖥️ Fresh OS install<br/>SSH enabled"] -->|Initialize| B["📦 Packages, upgrade,<br/>OpenCanary venv + service"]
+    B --> C["🔑 App + superadmin<br/>SSH keys, sudo"]
+    C --> D["🔁 Reboot,<br/>SSH moves to a new port"]
+    D -->|Add honeypot| E["🍯 Managed honeypot<br/>events flowing in"]
 
-**Run history**: `/initialize/history` keeps the last 50 runs (device,
-outcome, who ran it, full output) — the run page's own live output is
-otherwise gone the moment its tab closes.
+    classDef step fill:#f2a83a,stroke:#1b2430,color:#1b2430
+    classDef done fill:#1b2430,stroke:#f2a83a,stroke-width:2px,color:#fff
+    class A,B,C,D step
+    class E done
+```
 
-**You see it happen, live**: the run page opens a WebSocket
-(`app.web.routes.initialize_ws`) on load — a banner tracks the current
-phase ("Installing packages", "Upgrading the system", ...) while the
-script's output streams in line by line, the same feel as the interactive
-SSH terminal. A run can take up to an hour on a slow Pi (`apt
-full-upgrade` and compiling `pcapy-ng` are the long parts) — the socket
-stays open the whole time.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/initialize.png" alt="The Initialize form" width="85%">
+</p>
 
-**A separate, earlier step from onboarding a `Honeypot` already in
-Honeypot Shelf** ([Architecture.md](Architecture)'s onboarding
-paragraph, the "Run initial setup" button on a honeypot's Settings tab):
-Initialize targets a device with no row in Honeypot Shelf yet — no pinned
-host key, nothing to onboard. Once it succeeds, add the device the normal
-way ([Installation](Installation)/`/honeypots/new`), which discovers
-and pins its host key the usual, non-TOFU way, then (optionally) run its
-own "Run initial setup" to hand SSH management over to Honeypot Shelf's
-shared `honeypotshelf` identity.
+## 📦 What one run does
+
+- base and admin-tool packages, then a full `apt` upgrade;
+- a Python venv with OpenCanary, scapy and pcapy-ng, the
+  `opencanary.service` unit and OpenCanary's default config;
+- locale (English + Czech) and time zone (Europe/Prague), the team's
+  `vim`/`bash.bashrc`, hostname and `/etc/hosts`;
+- optionally [NetBird](https://netbird.io) or
+  [WireGuard](https://www.wireguard.com) on the device — independent of
+  Honeypot Shelf's own VPN in Settings → VPN, see
+  [VPN connectivity](Honeypot-Management#-vpn-connectivity-netbird-or-wireguard);
+- an optional new [MAC address](Honeypot-Management#-mac-address-looking-like-another-manufacturers-device);
+- host-side preparation for the modules that need more than
+  `enabled: true` (see [below](#modules-prepared-not-enabled)).
+
+It is adapted from the team's Ansible playbook, as one shell script (see
+`app.ssh.initialize` for why).
+
+## 🐧 Six supported OS releases, auto-detected
+
+The two newest releases each of **Raspberry Pi OS**, **Debian** and
+**Ubuntu** (`app.ssh.platform_detect.SUPPORTED_RELEASES`). A read-only
+probe right after connecting decides which; an unsupported OS is refused
+before anything changes. The only difference between them is where
+OpenCanary's log lives — on a tmpfs ramdisk on a Raspberry Pi, to spare
+the SD card, or a normal path elsewhere (see
+[below](#where-opencanarys-own-log-lives)).
+
+## 👀 Live progress and run history
+
+The run page streams the script's output line by line over a WebSocket,
+with a banner naming the current phase ("Installing packages",
+"Upgrading the system", ...). A run can take up to an hour on a slow Pi —
+the upgrade and compiling `pcapy-ng` are the long parts.
+**Run history** (`/initialize/history`) keeps the last 50 runs with who
+ran them and the full output. A run holds the device's password until it
+starts, so only the account that filled in the form can open or start it.
+
+## 👉 After it succeeds: add the honeypot
+
+Initialize works on a device Honeypot Shelf doesn't know yet. Afterwards,
+**add it as a honeypot** (Honeypots → Add honeypot, on the new SSH port),
+which pins its host key the normal way. Optionally run **"Run initial
+setup"** on its Settings tab to hand SSH management to the app's own
+`honeypotshelf` identity.
 
 ## Fields
 
@@ -103,7 +115,7 @@ or overwriting one already there, by hand or otherwise.
 Alongside the SSH keys above, Initialize grants the connecting account
 the exact scoped, passwordless sudo `app.ssh.readiness`'s "missing
 requirements" banner otherwise asks an operator to fix by hand: `apt-get`
-(checking/running updates), `apt-mark` (holding a package back, since 0.70.0), `shutdown` (reboot/power actions), `dmidecode`
+(checking/running updates), `apt-mark` (holding a package back), `shutdown` (reboot/power actions), `dmidecode`
 (the RAM speed fact), `systemctl` (the Honeypot Config tab's module
 editor) — plus `flatpak`/`snap` if present. Skipped for a `root`
 connection. Same grant `app.ssh.onboarding` gives its own dedicated
@@ -157,7 +169,7 @@ Connecting as `root` needs no sudo. Otherwise:
 Before generating the config, Initialize decides this per the detected
 platform (see above): on a device with raspi-config, a 512&nbsp;MB tmpfs
 at `/mnt/tmpfs` (an `/etc/fstab` entry + mounting it, idempotent) — what
-the [Honeypot Config tab](Architecture)'s read-only-root toggle
+the [Honeypot Config tab](Honeypot-Management#-honeypot-config-read-only-root--the-opencanary-module-editor)'s read-only-root toggle
 assumes exists, so OpenCanary still has somewhere to write once `/` is
 read-only, sparing the SD card that same write. On Debian/Ubuntu instead
 — no read-only-root toggle offered at all, see

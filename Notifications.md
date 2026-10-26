@@ -10,7 +10,7 @@ of honeypots — never a mix of both in the same rule. Deliberately much simpler
 — matching this app's flatter RBAC and an explicit decision to keep
 rule creation self-service, open to every access level.
 
-## Building a rule: what, why, how, where
+## 🧩 Building a rule: what, why, how, where
 
 The create/edit form asks the same four questions in order, then shows
 the actual wording last:
@@ -33,7 +33,7 @@ the actual wording last:
 3. **How** — email (default), a webhook POST, a push app (ntfy,
    Gotify, Telegram, Discord, Pushover) or a team chat (Mattermost,
    Slack, Microsoft Teams) — see [Push and chat
-   channels](#push-and-chat-channels).
+   channels](#-push-and-chat-channels).
 4. **Where** — for email, defaults to your own account email;
    override it per rule (e.g. a shared team alias). For every other
    channel, its URL, token and/or recipient — any URL must resolve to a
@@ -42,8 +42,7 @@ the actual wording last:
    per event kind, prefilled with the built-in default text *in your
    own current UI language*, editable per rule. Leave a field blank to
    keep using that default — including any future translation, if you
-   later switch your own UI language. There's no shared, admin-edited
-   template any more (see "What changed" below).
+   later switch your own UI language.
 
 ```mermaid
 flowchart LR
@@ -51,30 +50,11 @@ flowchart LR
     Match -->|"scope = honeypot X"| R1["Rule A (user 1)"]
     Match -->|"scope = X's company"| R2["Rule B (user 2)"]
     Match -->|"scope = a different company"| Skip["— not matched —"]
-    R1 --> Send1["Render wording in user 1's language<br/>→ email or webhook"]
-    R2 --> Send2["Render wording in user 2's language<br/>→ email or webhook"]
+    R1 --> Send1["Render wording in user 1's language<br/>→ email, webhook, push or chat"]
+    R2 --> Send2["Render wording in user 2's language<br/>→ email, webhook, push or chat"]
 ```
 
-## What changed from the first version
-
-Notifications used to be one row per (user, honeypot) with a fixed
-instance-wide template per event, superadmin-edited in Settings. Two
-things this redesign replaced, both by explicit request:
-
-- **Scope widened from "one honeypot" to "a honeypot, or a whole
-  company"** — `NotificationRule` (was
-  `HoneypotNotificationSubscription`), a named row instead of an
-  anonymous toggle, letting one person hold several rules for different
-  purposes.
-- **Wording moved from one shared, superadmin-only template to a
-  per-rule override** — Settings no longer has a "Notifications" tab at
-  all; every rule's own wording lives with the rule.
-
-No data-migration path for the old subscriptions — a young,
-self-service-only feature with a small blast radius; recreate them as
-rules.
-
-## The debounce, mechanically
+## ⏳ The debounce, mechanically
 
 Because a company-scoped rule can cover many honeypots that each go
 up/down independently, "have we already notified for this outage" can't
@@ -87,7 +67,7 @@ distinct from `last_ping_at`, which is overwritten every sweep tick
 regardless of outcome. Both event kinds hook directly into the existing
 reachability and log-poll sweeps — no new Celery Beat schedule entry.
 
-## Alert throttling
+## 🚦 Alert throttling
 
 A port scan raises dozens of OpenCanary events within seconds, and a rule
 sends one notification per event. The rule's **At most one alert
@@ -107,7 +87,7 @@ empty = no limit, up to a week) caps that:
   debounce above. Every event is still stored and shown on the Activity
   tab; throttling only limits the messages.
 
-## Alert types and honeypot health (0.69.0)
+## 🩺 Alert types and honeypot health
 
 **Only these alert types.** Under the alert switch a rule lists the alert
 types OpenCanary reports (`opencanary_logtypes.alert_logtypes()`). With
@@ -130,14 +110,14 @@ switching the event on while a problem is ongoing sends nothing for it.
 The message names what is concerned (`{details}`). An acknowledged
 honeypot sends none of them. Rules are still managed in the web UI only.
 
-## Watched files and warranties
+## 👀 Watched files and warranties
 
 Two more switches on a rule:
 
 | Event | Sent when |
 | --- | --- |
-| A watched file changed (0.79.0) | a [watched file](Honeypot-Management#watched-files-0790) changed, vanished or appeared at a facts refresh; the message names the path, never the changed lines |
-| A warranty ends soon (0.81.0) | checked every morning (`announce_warranties`, 08:07): a honeypot's recorded warranty end is within the rule's own number of days (1–365, 60 by default) |
+| A watched file changed | a [watched file](Honeypot-Management#-watched-files) changed, vanished or appeared at a facts refresh; the message names the path, never the changed lines |
+| A warranty ends soon | checked every morning (`announce_warranties`, 08:07): a honeypot's recorded warranty end is within the rule's own number of days (1–365, 60 by default) |
 
 A watched-file change is a security signal, like a new alert: an
 acknowledgement does not withhold it, and a maintenance window mutes it
@@ -146,7 +126,7 @@ announced once per rule and recorded end date, so a renewed warranty is
 announced again when its own time comes, and only to rule owners who
 may write the honeypot.
 
-## Push and chat channels
+## 📱 Push and chat channels
 
 Each is a single HTTPS request built by
 [`app/services/push_channels.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/services/push_channels.py)
@@ -186,7 +166,7 @@ that holds every credential. What each channel needs on the rule:
   are each user's own self-service settings, like the rest of this
   page).
 
-## Maintenance windows
+## 🔧 Maintenance windows
 
 Scheduling → **Maintenance windows** (`/scheduling/maintenance`, ported
 from debcontrol) plans work on some honeypots. A window belongs to one
@@ -222,7 +202,7 @@ the form (`owner_company_id`, `name`, `reason`, `starts_at`, `ends_at`,
 (`active`, `upcoming`, `ended`). Audit actions:
 `maintenance_window.create`/`update`/`end`/`delete`.
 
-## Acknowledging a problem
+## ✋ Acknowledging a problem
 
 "I know about this one." On a honeypot's Overview, **Acknowledge a
 problem** (write access to one of its companies) takes a duration — until
@@ -248,7 +228,7 @@ REST API: `POST /api/v1/honeypots/{id}/acknowledge` with
 `DELETE` on the same path to clear. A honeypot carries an
 `acknowledgement` object (or `null`).
 
-## Delivery, history, and "Send test"
+## 📬 Delivery, history, and "Send test"
 
 A webhook, push or chat rule fires even when SMTP is off; an email rule is silently
 skipped if SMTP isn't configured. Every send attempt — real or test —
@@ -260,12 +240,12 @@ path is usually the secret, so only the rule itself keeps the full URL)
 — that page
 live-refreshes over WebSocket the moment a new attempt is logged for
 that user (see [Honeypot Management's "Live updates over
-WebSocket"](Honeypot-Management#small-but-worth-knowing)). "Send
+WebSocket"](Honeypot-Management#-small-but-worth-knowing)). "Send
 test" fires one synthetic alert straight to a rule's current
 channel/target, against a real honeypot in its scope, bypassing
 rule-matching and debounce state entirely.
 
-## The SSRF guard on webhooks
+## 🚫 The SSRF guard on webhooks
 
 Because a webhook URL here is entered by *any* logged-in user, not just
 a superadmin authoring a rule (debcontrol's own trust boundary), it's a

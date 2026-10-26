@@ -2,12 +2,40 @@
 
 *SSH in, ask nicely, never trust a first handshake.*
 
-Everything here is ported from debcontrol's own machine-management layer
-close to unchanged — a `Honeypot` is managed exactly like a debcontrol
-`Machine` (facts, packages, monitoring, updates, terminal, logs,
-scheduling). This page covers what's genuinely different: how a
-honeypot gets provisioned, reached, and how its own OpenCanary events
-get in.
+Each honeypot is a small Linux box — usually a Raspberry Pi — that
+Honeypot Shelf reaches over SSH. From there it reads OpenCanary's alerts,
+watches the box's health, and keeps it patched. Nothing extra runs on the
+honeypot: no agent, no forwarder.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/honeypots.png" alt="The honeypot list" width="90%">
+</p>
+
+## 📑 A honeypot's tabs
+
+| Tab | What you get |
+|---|---|
+| **Overview** | Status (SSH reachable, OpenCanary reporting), last event, pending updates, connection details, hardware and warranty, the pinned host key |
+| **Monitoring** | CPU, memory, disks (with a disk-full forecast), disk I/O, network, load, availability and latency charts, the OpenCanary service, systemd services |
+| **Activity** | What this honeypot caught: events over time and by alert type, exportable |
+| **History** | Notes, update runs, outages and audited actions on one time line |
+| **Updates** | Pending packages with changelogs, holds, previews, runs, rollback |
+| **Terminal** | A full SSH terminal in the browser (optionally recorded) |
+| **Logs** | The system journal, any allowed log file, or OpenCanary's own log — filtered or followed live |
+| **Honeypot config** | Read-only root, MAC address, and every OpenCanary module |
+| **Settings** | Address, credentials, companies, tags, check intervals |
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/honeypot-overview.png" alt="Overview tab"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/honeypot-activity.png" alt="Activity tab"></td>
+  </tr>
+</table>
+
+The SSH management layer comes from the sister project
+[debcontrol](https://github.com/sparkycz1/debcontrol), where a honeypot is
+called a machine; the rest of this page is about what is specific to
+honeypots.
 
 ## 🔑 When a honeypot's SSH host key changes
 
@@ -90,44 +118,12 @@ directly — connecting one best-effort disconnects the other. This is a
 that one joins the honeypot being provisioned; this one joins this
 app's own containers.
 
-On every `web` startup (`app.main._reconnect_vpn_if_configured`), the app
-re-connects whichever provider was last active — but for NetBird only
-when `netbird status` reports it's *not* already connected, and even
-then via `app.services.netbird.ensure_connected` rather than resending
-the stored setup key directly: it first tries a plain `netbird up` (no
-key at all), which reconnects this peer from its own already-persisted
-registration (`/etc/netbird`, a named volume, usually survives a plain
-container restart or image upgrade on its own) — only falling back to
-`connect()` (actually spending the setup key) when NetBird itself
-reports this peer has no persisted registration at all (a genuinely
-fresh peer, or one removed from the NetBird dashboard). The setup key is
-single-use on NetBird's side, already consumed by the very first
-successful registration — an earlier version of this reconnect path (and
-Settings → VPN's "Restart" button) resent it unconditionally on every
-restart, which failed outright once that first registration had gone
-through (a `setup key is invalid` retry loop in the NetBird log). Both
-call sites go through `ensure_connected` now, so neither can hit that
-again.
-
-That fix alone still wasn't enough in practice, though: the deeper bug
-was that `netbird`'s own default state file lives at
-`/var/lib/netbird/default.json` — **not** anywhere under `/etc/netbird`,
-the directory the `netbird_state` volume actually mounts. The command
-that starts the daemon (`netbird service run`) now passes
-`--config /etc/netbird/config.json` explicitly, forcing it to persist
-there instead. Without that flag, nothing was ever writing to the
-mounted volume at all — confirmed live on a box that had connected
-before: `/etc/netbird` was a genuinely empty directory. Every plain
-image rebuild (any upgrade, not just a `docker compose down -v`) threw
-away whatever `/var/lib/netbird` had accumulated, so the peer showed up
-unregistered on the very next restart regardless of the `ensure_connected`
-fix above — which then correctly fell back to the stored setup key, which
-was itself already spent, so that fallback failed too. Pasting in a
-*new* setup key worked once (a fresh registration succeeds and starts
-using the client normally) but hit the exact same unmounted-path problem
-on the next upgrade. Verified by hash-comparing `/etc/netbird/config.json`
-across a full `docker compose rm` + `up` cycle (simulating an image
-rebuild) — identical file, survives now.
+**Reconnecting after a restart or upgrade.** On every `web` start the app
+reconnects whichever provider was active. For NetBird it first tries a
+plain `netbird up`, which reuses the registration stored in the
+`netbird_state` volume (`/etc/netbird/config.json`); only a peer with no
+stored registration spends the setup key again. NetBird setup keys are
+usually single-use, so a removed peer needs a fresh key.
 
 ## 🔒 Honeypot Config: read-only root + the OpenCanary module editor
 
@@ -195,11 +191,11 @@ rather than a Raspberry Pi.
 Needs write access to that honeypot; both actions are audited
 (`honeypot.mac_address.set` / `.reset`).
 
-## ⬆️ Updates: strategies, held packages, changelogs, rolling runs
+## 📦 Updates: strategies, held packages, changelogs, rolling runs
 
 An update run (`HoneypotUpdateRun`, `app.ssh.updates`) is always
 `apt-get update`, the chosen upgrade step, `autoremove`/`autoclean`, then
-flatpak/snap if present. Since 0.70.0 the upgrade step is one of:
+flatpak/snap if present. The upgrade step is one of:
 
 | Strategy | What runs | When to pick it |
 | --- | --- | --- |
@@ -219,13 +215,13 @@ The preview simulates exactly the chosen step (`-s`).
   `apt-mark hold|unhold`; the update check reads `apt-mark showhold` into
   `Honeypot.apt_held_packages`. Needs root or a sudoers entry for
   `/usr/bin/apt-mark`: Initialize and onboarding grant it, and the
-  readiness check reports a honeypot set up before 0.70.0 that lacks it
-  (re-running onboarding from its Overview adds it).
+  readiness check reports a honeypot that lacks it (re-running onboarding
+  from its Overview adds it).
 - **Changelog** — `apt-get changelog <package>` read live over SSH and cut
   at the installed version; nothing is stored.
 - **Package names** are validated (`is_safe_package_name`) before they
   reach a command line, and quoted on top of that.
-- **A scheduled "System update"** has two more choices
+- **A scheduled "System update"** (see [Scheduling](Scheduling)) has two more choices
   (`app.tasks.jobs._finish_update_run`):
   - *Reboot afterwards: only if the update needs it* — after a successful
     run the honeypot is checked (`/run/reboot-required`, or a newer kernel
@@ -242,7 +238,7 @@ The preview simulates exactly the chosen step (`-s`).
 - Audit: `honeypot.package.hold`, `honeypot.package.unhold`,
   `honeypot.update.reboot`, `honeypot.update.rollout_stopped`.
 
-### Update batches (0.78.0)
+### Update batches
 
 An update started on several honeypots at once is an `UpdateBatch`
 (`app.services.update_batches`). **Update batches** (`/batches`, linked
@@ -250,9 +246,7 @@ from the honeypot list's More menu) lists the newest 50 with done,
 running, waiting and failed counts; a batch's page lists its honeypots in
 name order (the order a rolling update goes through them). The page is
 open to every account that may write, and each batch is narrowed to the
-honeypots that account may write — it used to sit under the
-superadmin-only `/companies` router, and the old
-`/companies/batches/<id>` address still redirects.
+honeypots that account may write.
 
 - **Run again where it failed** starts a new batch on exactly the failed
   honeypots, same strategy and reboot choice, rolling again if the first
@@ -269,20 +263,7 @@ superadmin-only `/companies` router, and the old
   counts), `POST .../batches/{id}/retry` (409 while running or when
   nothing failed).
 
-## 📅 Scheduling → Calendar (0.80.0)
-
-`/scheduling/calendar` (`?month=YYYY-MM`, `app.services.month_calendar`)
-shows one month, Monday first. Scheduled tasks appear on every day they
-are due, computed from each task's cron expression in its own time zone
-(more than three runs a day collapse into one line with the count;
-disabled tasks are dimmed). Maintenance windows appear on every day they
-cover, update batches on the day they started with their failure count.
-Days are days of the instance's `TZ`. Scoped like the pages it links to:
-tasks the account may see, windows of companies it may write, batches
-narrowed to honeypots it may write. API:
-`GET /api/v1/scheduling/calendar?month=YYYY-MM`.
-
-## Watched files (0.79.0)
+## 👀 Watched files
 
 A honeypot's Overview links to **Watched files** (`app.services.
 watched_files`, `HoneypotWatchedFile`): up to 20 absolute paths read at
@@ -292,7 +273,7 @@ appeared file
 
 - shows on the History tab with its line counts (`+3 / -2 lines`),
 - goes to notification rules with "A watched file changed" switched on
-  (see [Notifications](Notifications#watched-files-and-warranties)),
+  (see [Notifications](Notifications#-watched-files-and-warranties)),
 - can be opened as a diff against the previous version.
 
 **How it reads.** The read script is written to a fresh
@@ -316,7 +297,7 @@ never contain the changed lines. Audited as
 API: `GET`/`PUT /api/v1/honeypots/{id}/watched-files`,
 `GET .../watched-files/{file_id}/diff` (write).
 
-## 🧰 Hardware and warranties (0.81.0)
+## 🧰 Hardware and warranties
 
 A physical honeypot's Overview has a **Hardware** panel
 (`app.services.hardware_inventory`): vendor, model and serial number,
@@ -335,12 +316,12 @@ days is marked with the days left; an ended one as ended.
 **Honeypots → More actions → Hardware and warranties**
 (`/honeypots/hardware`) lists every physical honeypot the account may
 see, soonest-ending warranty first. A rule can announce a warranty
-ending soon — see [Notifications](Notifications#watched-files-and-warranties).
+ending soon — see [Notifications](Notifications#-watched-files-and-warranties).
 API: `GET /api/v1/hardware-inventory`, `PUT /api/v1/honeypots/{id}/asset`
 (the whole record — a field left out is cleared), and `"hardware"` on
 `GET /api/v1/honeypots/{id}` (`null` for a VM).
 
-## ⚖️ Comparing two honeypots (0.81.0)
+## 🆚 Comparing two honeypots
 
 Tick exactly two honeypots in the list and press **Compare**
 (`/honeypots/compare`, `app.services.honeypot_compare`). It shows facts
@@ -354,7 +335,7 @@ account may write, since packages are for the accounts that maintain a
 honeypot. API: `GET /api/v1/honeypots/compare?a=<id>&b=<id>` (no row
 limit).
 
-## 🕰️ History tab, notes, inventory export, saved log views
+## 📜 History tab, notes, inventory export, saved log views
 
 - **History** (`/honeypots/{id}/history`, `app.services.honeypot_timeline`)
   merges what is already stored about the honeypot itself into one time
@@ -391,14 +372,14 @@ limit).
 - **`Company`** — a tenant. One row per customer.
 - **`Honeypot`** — one deployed OpenCanary instance, attached to any
   number of companies via a plain link table, including zero (visible
-  to a superadmin only). Identity + last-seen bookkeeping only; this
-  app never connects to it proactively.
+  to a superadmin only). Holds its connection details, the facts read
+  over SSH and both status signals.
 - **`HoneypotEvent`** — one row per OpenCanary alert, close to
   OpenCanary's own JSON, with the common filter fields promoted to real
   columns. Scope is derived by joining through the honeypot's companies
   at query time, since a honeypot can belong to several.
 - **`CompanySnapshot`** — one row per company per day, backing the
-  Dashboard's trend sparkline.
+  Dashboard's trend charts.
 
 A company's own page can *attach* an already-existing honeypot or
 *grant* an already-existing user access, additively — never detaching
@@ -406,6 +387,12 @@ either from wherever else they already are. Deleting a `Company` only
 ever removes *links*, never the honeypot or user account itself.
 
 ## 📡 How events arrive: an SSH poll, nothing pushed
+
+> [!TIP]
+> Two separate "is it alive?" signals, never mixed up: **SSH reachable**
+> is a plain connection check of the box; **OpenCanary reporting** means
+> the log poll found OpenCanary itself alive. A honeypot can be reachable
+> with OpenCanary dead, or the other way round.
 
 ```mermaid
 sequenceDiagram
@@ -429,8 +416,7 @@ honeypot side beyond a pinned host key. Backs the **Activity** tab.
 
 **"OpenCanary reporting"/"OpenCanary silent"** is `last_seen_at` vs.
 `HONEYPOT_OFFLINE_AFTER_SECONDS`, deliberately separate from
-`is_reachable`/`last_ping_at` (a plain SSH-plane ping — see the note on
-[Home](Home)), which the pages call **"SSH reachable"/"SSH
+`is_reachable`/`last_ping_at` (a plain SSH-plane ping), which the pages call **"SSH reachable"/"SSH
 unreachable"**. Neither is ever labelled just "online": the honeypot
 list, the honeypot's own page, the Dashboard and a company's page show
 both, side by side, each under its own name. A poll bumps `last_seen_at` on **any** successful
@@ -439,6 +425,19 @@ but healthy honeypot doesn't sit "offline" forever for lack of attacker
 traffic. The Monitoring tab's **"OpenCanary service"** panel is a third
 signal — `systemctl is-active opencanary`, piggybacked on the same
 round trip the CPU/RAM sample already makes.
+
+## 📋 The Events page
+
+**Events** lists every OpenCanary alert from the honeypots you may see,
+newest first. Filter by source address (or a part of it), honeypot,
+alert type, country and time; click an address or a type to narrow down;
+export what you see as CSV or JSON. A source address has its own page
+with everything it did across the fleet. The same filters work in
+`GET /api/v1/events` — see [REST API](REST-API).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/events.png" alt="The Events page" width="90%">
+</p>
 
 ## 🙈 Ignored sources: expected visitors that should not raise alerts
 
@@ -467,7 +466,7 @@ either one company or "every honeypot" (`company_id` NULL).
   / `event.ignore.remove`. API: `GET`/`POST /api/v1/events/ignored`,
   `DELETE /api/v1/events/ignored/{id}`.
 
-## Three syslog targets, deliberately never mixed
+## 📤 Three syslog targets, deliberately never mixed
 
 - **Global** (`app.audit_syslog`, Settings → Integrations) — every
   `AuditLogEntry`. Never a honeypot alert. See [Audit Log](Audit-Log).
@@ -493,27 +492,30 @@ honeypot from the same source IP — see
 [Audit Log](Audit-Log#forwarding-to-your-own-siem) for the same
 ruleset's audit-side coverage.
 
-## Settings → Checks & retention: database-backed, not `.env`
+## ⌛ Settings → Checks & retention
 
 Every background-check timeout/interval and every retention policy
 lives on `AppSettings` (Settings → **Checks & retention**), not `.env`
 — a change applies without a restart for the timeouts/concurrency cap
 (read fresh from the database on every call), but the four sweep
-*intervals* (reachability/facts/monitoring/OpenCanary-log-poll) still
-only take effect on the next `worker`/`beat` restart, since a Celery
-`beat_schedule` entry's `schedule` is a plain value computed once at
-import time. Ported from an identical debcontrol change.
+*intervals* (reachability/facts/monitoring/OpenCanary-log-poll) only take
+effect on the next `worker`/`beat` restart, since a Celery
+`beat_schedule` entry's `schedule` is computed once at import time.
+See [Configuration](Configuration).
 
-**Event retention** (how long OpenCanary events are kept) is one of those
-fields since 0.67.0: a number of days from 1 to 3650, applied at the next
-daily purge. Unlike the other retention fields it has no "keep forever" —
+**Event retention** (how long OpenCanary events are kept) is a number of
+days from 1 to 3650, applied at the next daily purge. Unlike the other retention fields it has no "keep forever" —
 leaving it empty falls back to `EVENT_RETENTION_DAYS` from `.env` (90 days
 unless changed), which is also what an instance upgraded from an older
 version keeps using until a value is saved. `GET /api/v1/settings` returns
 the value in force as `event_retention_days`; a change is audited as
 `settings.event_retention.update`.
 
-## 🗺️ GeoIP and the Map page
+## 🌍 GeoIP and the Map page
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/map.png" alt="The Map page" width="90%">
+</p>
 
 Resolves a `HoneypotEvent`'s (or an `AuditLogEntry`'s) source IP to a
 country/city/lat-long, **once, at write time** — not re-derived later, so
@@ -570,7 +572,7 @@ from the hash chain (`AuditLogEntry.entry_hash`) — it's a display
 enrichment, not part of the tamper-evident record of what actually
 happened.
 
-## Small but worth knowing
+## 💡 Small but worth knowing
 
 - **Repeated events share a row.** Identical events in a row — same
   honeypot, type, source address and port, within a minute (SNMP and port
@@ -595,7 +597,11 @@ happened.
   minutes, at most 366 days, never ending in the future). The tab's own
   auto-refresh, *Refresh now* and the Activity export all stay on that
   range. Same control and code as debcontrol's.
-- **Monitoring and Logs look and work like debcontrol's.** The
+- **Monitoring and Logs look and work like debcontrol's.**
+
+  ![Monitoring tab](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/honeypot-monitoring.png)
+
+  The
   Monitoring tab is a toolbar (time range, last check, *Refresh now*)
   over a two-column grid of chart cards — OpenCanary service, CPU,
   memory, disk usage (all mounts in one chart, with the disk-full
@@ -623,22 +629,6 @@ happened.
   every company in view, plus the last 24 hours by alert type. There is
   one chart style in the app; debcontrol is the reference for all of it,
   and only colors and logos differ between the two.
-- **Schedule time zones and the next-runs preview** (ported from
-  debcontrol): each scheduled task has its own IANA time zone
-  (`ScheduledTask.timezone`, e.g. `Europe/Prague`), and its cron
-  expression is read there — `0 3 * * *` is 03:00 Prague time in summer
-  and winter alike; across a daylight-saving change a time that doesn't
-  exist runs at the next valid minute and one that happens twice runs
-  once. A new schedule starts in the instance's `TZ`; a schedule saved
-  before the option existed has none and keeps running in UTC. Under the
-  cron field the form shows the next five runs live (htmx,
-  `GET /scheduling/cron-preview`), in the task's zone and in server time
-  when that differs, and says when the expression isn't valid yet. The
-  list shows each schedule's zone. REST API: `timezone` on
-  `/api/v1/scheduling` create/update and in every task, and
-  `GET /api/v1/scheduling/cron-preview?cron_expression=…&timezone=…`
-  (the next five runs as ISO timestamps; 400 for a bad expression or
-  zone).
 - **Logs tab: a quiet journal and live follow** (ported from debcontrol).
   The journal is read as structured JSON (`journalctl -o json`, only the
   fields the tab needs), so each line is colored by its real journal
@@ -693,10 +683,10 @@ happened.
     Monitoring and Activity tabs also have a "Refresh now" button.
   - **Fleet-wide** — the Dashboard and the Map page, refreshed the
     moment any honeypot's reachability or activity changes anywhere in
-    view; and the **honeypot list**, which redraws its results (keeping
-    ticked checkboxes and the bulk bar) when reachability or update
-    availability changes — so a bulk "Check for updates" fills in as each
-    honeypot finishes (`live-list.js`, at most every 5 s).
+    view; and the **honeypot list**, which redraws its results while
+    keeping ticked checkboxes and the bulk bar, so a bulk "Check for
+    updates" fills in as each honeypot finishes (`live-list.js`, at most
+    every 5 s).
   - **Admin-wide** — the Audit log and the Companies list, refreshed
     the moment a new audit entry is written (which covers company/user
     create-edit-delete too, since those are always audit-logged).
@@ -705,10 +695,8 @@ happened.
     moment a send attempt (real or test) is logged for them.
 
   Deliberately **not** wired up on pages built around an in-progress
-  form or a bulk-selection checkbox list (the Honeypots list, Users
-  list, Scheduling) — an unannounced full-table swap mid-selection or
-  mid-edit would silently discard whatever the operator was doing.
-  Those keep their existing polling fallback only.
+  form (the Users list, Scheduling) — an unannounced swap mid-edit would
+  discard what the operator was doing.
 - **Update rollback**: every real update run captures a package-version
   snapshot right before upgrading. "Roll back this update" diffs a
   fresh snapshot against that stored one and re-installs, pinned by
