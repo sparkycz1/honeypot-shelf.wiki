@@ -31,7 +31,10 @@ uv run mypy app alembic tests        # type check (strict for app/, alembic/)
 single-alembic-head check, plus a separate `pip-audit` pass over exactly
 what `uv.lock` would install. [Dependabot](https://github.com/sparkycz1/honeypot-shelf/blob/main/.github/dependabot.yml)
 watches for newer fixed versions of Python, Docker, and GitHub Actions
-dependencies on top of that. Nothing here needs a real Postgres/Redis —
+dependencies on top of that: it waits 7 days after a release before
+proposing it (security updates come at once) and bundles a week's minor and
+patch bumps into one PR per ecosystem. A new push to a PR cancels the
+checks still running for the previous one. Nothing here needs a real Postgres/Redis —
 see `tests/conftest.py`.
 
 **CodeQL** (`codeql.yml`) scans Python, the app's JavaScript and the
@@ -56,13 +59,16 @@ reject only with their documented error, and what the redirect guard lets
 through is a same-site path.
 [`fuzz.yml`](https://github.com/sparkycz1/honeypot-shelf/blob/main/.github/workflows/fuzz.yml)
 runs every target with [Atheris](https://github.com/google/atheris)
-(coverage-guided, Linux only) for a minute on each PR and 20 minutes
-weekly; `tests/test_fuzz_targets.py` runs the same targets over a seed
+(coverage-guided, Linux only): on each PR and push to main a single
+`quick` job fuzzes every target for 30 seconds, as many at once as the
+runner has cores; weekly, the `long` job gives each target its own runner
+for 20 minutes; `tests/test_fuzz_targets.py` runs the same targets over a seed
 corpus in the normal suite on every OS. Locally on Linux:
 `uv sync --group fuzz`, then
 `uv run python -m fuzz.run <target> -max_total_time=60`. A new parser of
-untrusted input gets a target (and a matrix entry — the test checks the two
-match); an input a crash was fixed for goes into the test's `_SEEDS`.
+untrusted input gets a target (and an entry in the `long` job's matrix —
+the test checks the two match; `quick` reads the list from
+`fuzz/targets.py` itself); an input a crash was fixed for goes into the test's `_SEEDS`.
 
 ## Browser smoke test
 
@@ -72,7 +78,9 @@ error, a static file that does not load — which the Python suite cannot
 see. It also tries a few interactions that need the page's scripts (the
 `/` search shortcut, a chart tooltip, drag-to-zoom).
 
-- Runs in CI as the `browser` job; it is not part of a plain `pytest`.
+- Runs in CI as the `browser` job; it is not part of a plain `pytest`. CI
+  installs only Chromium's headless shell, without `--with-deps`: the
+  runner image already has the libraries it needs.
 - Locally: `uv sync --group e2e`, `uv run playwright install chromium`,
   `uv run pytest e2e`.
 - `e2e/serve.py` is the app on in-memory SQLite with a small fixed data
