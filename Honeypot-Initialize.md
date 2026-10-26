@@ -61,6 +61,12 @@ the upgrade and compiling `pcapy-ng` are the long parts.
 ran them and the full output. A run holds the device's password until it
 starts, so only the account that filled in the form can open or start it.
 
+> [!TIP]
+> Scripts can do the same through the REST API: `POST /api/v1/initialize`
+> starts a run, `GET /api/v1/initialize/runs/{run_id}` follows it, and
+> `/api/v1/initialize/history` lists past runs — see
+> [REST API](REST-API#-initialize).
+
 ## 👉 After it succeeds: add the honeypot
 
 Initialize works on a device Honeypot Shelf doesn't know yet. Afterwards,

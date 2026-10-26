@@ -53,7 +53,9 @@ under the account's name.
   the audit log and backups are **superadmin-only**. See
   [Authentication & RBAC](Authentication-RBAC).
 - **Out of scope is `404`, never `403`** — a `403` would itself reveal
-  that the honeypot or company exists.
+  that the honeypot or company exists. A honeypot or company you may
+  *see* but only read answers a change with `403`, and bulk or
+  company-wide actions simply skip it.
 - **JSON in, JSON out.** Times are ISO 8601 in UTC. Exports (`/export`)
   return CSV or JSON, with spreadsheet-formula injection neutralized in
   CSV.
@@ -111,6 +113,8 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `GET` | `/api/v1/honeypots/{id}/timeline` | The History tab: notes, update runs, outages, audited actions |
 | `POST` | `/api/v1/honeypots/{id}/notes` | Add a note |
 | `DELETE` | `/api/v1/honeypots/{id}/notes/{note_id}` | Delete a note |
+| `GET` | `/api/v1/honeypots/{id}/monitoring` | The Monitoring tab: CPU, RAM, load, network, disks, availability, services (`range_key`=`1h`·`24h`·`7d`·`30d`·`90d`, or `start`+`end`) |
+| `POST` | `/api/v1/honeypots/{id}/monitoring/refresh` | Take a fresh sample now *(write)* |
 | `GET` | `/api/v1/honeypots/{id}/logs` | Journal or a log file (`priority`, `unit`, `boot`, `hide_own`) |
 | `POST` | `/api/v1/honeypots/{id}/test-connection` | Try an SSH connection |
 | `POST` | `/api/v1/honeypots/{id}/discover-host-key` | Read the host key the server presents |
@@ -129,6 +133,22 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `PUT` | `/api/v1/honeypots/{id}/watched-files` | Set the list |
 | `GET` | `/api/v1/honeypots/{id}/watched-files/{file_id}/diff` | What changed in one |
 | `GET` | `/api/v1/hardware-inventory` | Every physical honeypot with its warranty |
+
+**The Config tab** *(write access to the honeypot)*
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/honeypots/{id}/config` | Read-only root state and every OpenCanary setting with its type, read live over SSH |
+| `PATCH` | `/api/v1/honeypots/{id}/config/opencanary` | Change OpenCanary settings; only the keys you send change, then OpenCanary restarts |
+| `PUT` | `/api/v1/honeypots/{id}/config/readonly` | `{"enable": true}` — read-only root from the next boot |
+| `GET` / `PUT` / `DELETE` | `/api/v1/honeypots/{id}/config/mac` | Current and next-boot MAC address; set one; back to the hardware address |
+
+```bash
+# Turn on the FTP decoy on port 2121
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"settings": {"ftp.enabled": true, "ftp.port": 2121}}' \
+     https://shelf.example.com/api/v1/honeypots/$ID/config/opencanary
+```
 
 **Updates and packages**
 
@@ -161,6 +181,10 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `GET` / `POST` | `/api/v1/companies` | List or create companies *(superadmin)* |
 | `GET` / `PUT` / `DELETE` | `/api/v1/companies/{id}` | Read, edit or delete one *(superadmin)* |
 | `GET` | `/api/v1/companies/{id}/members` | Who has access, at which level *(superadmin)* |
+| `PUT` / `DELETE` | `/api/v1/companies/{id}/users/{user_id}` | Grant an existing account access (`{"access_level": "read"}` or `"read_write"`), or take it away *(superadmin)* |
+| `PUT` / `DELETE` | `/api/v1/companies/{id}/honeypots/{honeypot_id}` | Add an existing honeypot to the company, or take it out (never deletes it) *(superadmin)* |
+| `GET` / `PUT` | `/api/v1/companies/{id}/syslog` | Where this company's alerts are forwarded *(superadmin)* |
+| `GET` / `PUT` | `/api/v1/companies/all/syslog` | The fleet-wide alert target *(superadmin)* |
 | `POST` | `/api/v1/companies/{id}/check-updates` | Look for updates on its honeypots |
 | `POST` | `/api/v1/companies/{id}/updates` | Update its honeypots |
 | `POST` | `/api/v1/companies/{id}/power` | Reboot or shut down its honeypots |
@@ -179,6 +203,7 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `POST` | `/api/v1/events/ignored` | Ignore an address or network |
 | `DELETE` | `/api/v1/events/ignored/{id}` | Stop ignoring it |
 | `GET` | `/api/v1/dashboard/trends` | The Dashboard's daily trend numbers |
+| `GET` | `/api/v1/dashboard/map` | The Map: located sources with coordinates and counts, top countries, busiest internal sources |
 | `GET` | `/api/v1/search?q=` | The header search: honeypots, companies, tasks, rules, users |
 
 ### 📅 Scheduling and maintenance windows
@@ -193,6 +218,37 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `GET` / `POST` | `/api/v1/maintenance-windows` | List or create maintenance windows |
 | `GET` / `PUT` / `DELETE` | `/api/v1/maintenance-windows/{id}` | Read, edit or delete one |
 | `POST` | `/api/v1/maintenance-windows/{id}/end` | End it now |
+
+### 🌱 Initialize
+
+Turn a fresh device into a honeypot, like the [Initialize](Honeypot-Initialize)
+page *(read + write access)*.
+
+| Method | Path | What it does |
+|---|---|---|
+| `POST` | `/api/v1/initialize` | Start a run (same fields as the form); answers `202` with a `run_id` |
+| `GET` | `/api/v1/initialize/runs/{run_id}` | Its progress: current step, output so far (`?since=` for only new lines), and when `done`: `ok`, `error` and the host key fingerprint |
+| `GET` | `/api/v1/initialize/history` | The last 50 runs |
+| `GET` | `/api/v1/initialize/history/{id}` | One past run with its full output |
+
+Only the account that started a run can follow it. The device's
+password and VPN keys are used for the run and never returned or stored.
+
+### 🔔 Your notifications
+
+Every account manages its own rules, whatever its access level — for the
+companies and honeypots it can see.
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/notifications/alert-types` | The OpenCanary alert types a rule can filter on |
+| `GET` / `POST` | `/api/v1/notifications/rules` | Your rules, or create one |
+| `GET` / `PUT` / `DELETE` | `/api/v1/notifications/rules/{id}` | Read, edit or delete one |
+| `POST` | `/api/v1/notifications/rules/{id}/test` | Send a test message |
+| `GET` | `/api/v1/notifications/history` | Your last 200 sends, including muted ones |
+
+A channel token (Telegram, Pushover, ...) is write-only: responses only
+say `has_channel_token`, and leaving it out of an edit keeps it.
 
 ### 👤 Your own account
 
@@ -217,6 +273,12 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `GET` | `/api/v1/audit` · `/api/v1/audit/export` | The audit log, or an export of it |
 | `GET` | `/api/v1/terminal-recordings[/{id}]` | Recorded terminal sessions |
 | `GET` | `/api/v1/settings` | Current settings (no secrets) |
+| `GET` / `PATCH` | `/api/v1/settings/checks` | Timeouts and background-check intervals |
+| `GET` / `PATCH` | `/api/v1/settings/retention` | How long each kind of history is kept (`null` = forever) |
+| `GET` / `PUT` | `/api/v1/settings/geoip` | GeoIP source; the URLs are write-only |
+| `POST` | `/api/v1/settings/geoip/refresh` | Download the database now |
+| `GET` / `PUT` | `/api/v1/settings/mac-vendors` | MAC manufacturer list source |
+| `POST` | `/api/v1/settings/mac-vendors/refresh` | Download the list now |
 | `GET` | `/api/v1/settings/update` | Installed and newest version |
 | `POST` | `/api/v1/settings/update/check` · `/upgrade` | Look for a new version, or upgrade |
 | `POST` | `/api/v1/backup` | Download an encrypted backup of everything |
@@ -242,29 +304,22 @@ The bearer is either the shared `INFORM_TOKEN` from
 write access (not read-only, not limited to companies — a new honeypot
 belongs to no company yet). A refused attempt is audited.
 
-## 🚧 Not in the API (yet)
+## 🚧 Not in the API
 
 > [!IMPORTANT]
-> These parts of the web UI have **no REST endpoint today**. Some are
-> deliberate, the rest are gaps to close.
+> These parts of the web UI have **no REST endpoint**, on purpose.
 
-**Deliberately web-only** — secrets, lock-out risk, or nothing a script
-could sensibly drive:
+Secrets, lock-out risk, or nothing a script could sensibly drive:
 
 - the interactive **SSH terminal** and **Logs → Follow live** (WebSockets);
-- **SSH key rotation**, **LDAP/OIDC**, **sign-in policy** and **syslog**
-  settings;
+- **SSH key rotation**, **LDAP/OIDC**, **sign-in policy**, **SMTP** and
+  the **audit log syslog** settings;
 - the readiness "Fix it" flow's one-time root password;
+- **VPN** settings (NetBird, WireGuard): a setup key is a secret, and a
+  wrong setting cuts the app off from every honeypot behind the VPN;
+- turning **terminal recording** on or off: a person decides that, not a
+  script (reading the setting and the recordings is in the API);
 - **Impersonate** ([why](Authentication-RBAC#impersonate-a-superadmin-signing-in-as-another-account));
 - **restoring** a backup — it replaces every account and token, the
   caller's included;
 - your own **password, TOTP, passkeys and API tokens**.
-
-**Gaps** — web-only today, planned for the API:
-
-- **Notification rules** and their delivery history;
-- **Initialize** runs;
-- the honeypot **Config** tab (OpenCanary modules, read-only root, MAC address);
-- **Monitoring** history (CPU, memory, disks, services) and the **Map** data;
-- attaching an existing honeypot or user to a company, and a company's own syslog target;
-- the other **Settings** tabs (Checks & retention, GeoIP, VPN, MAC manufacturers, terminal recording).

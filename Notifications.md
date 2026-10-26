@@ -162,9 +162,10 @@ that holds every credential. What each channel needs on the rule:
   "Telegram chat &lt;id&gt;" and Pushover as "Pushover &lt;key&gt;" —
   never a token or a secret URL path; a token that appears in an error
   message is masked too.
-- Notification rules stay web-only (there's no REST API for them — they
-  are each user's own self-service settings, like the rest of this
-  page).
+- Rules and history are in the REST API too, for the token's own account
+  only: `/api/v1/notifications/rules` and `/api/v1/notifications/history`
+  (see [REST API](REST-API#-your-notifications)). A channel token is
+  write-only there as well.
 
 ## 🔧 Maintenance windows
 

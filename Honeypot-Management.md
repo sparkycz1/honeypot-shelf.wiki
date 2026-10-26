@@ -153,6 +153,12 @@ Initialize or this editor's own defaults. Every successful save also
 tags the honeypot with its now-enabled modules — a manually-added tag
 survives every future save.
 
+> [!TIP]
+> Everything on the Config tab is in the REST API:
+> `GET /api/v1/honeypots/{id}/config`, `PATCH …/config/opencanary`
+> (only the keys you send change), `PUT …/config/readonly` and
+> `…/config/mac` — see [REST API](REST-API#-honeypots).
+
 ## 🎭 MAC address: looking like another manufacturer's device
 
 The Config tab's **MAC address** section (and an optional field on
