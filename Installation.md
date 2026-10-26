@@ -16,10 +16,11 @@ python3 scripts/setup.py
 1. 🔐 **generates every secret** (`SECRET_KEY`, `ENCRYPTION_KEY`,
    `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `INFORM_TOKEN`);
 2. ❓ **asks a few questions** — time zone, the bundled Caddy reverse proxy
-   (domain and email), the optional VPN sidecar, whether the port should
-   only accept local connections, check intervals, event retention, the
-   default UI language, the host port, and the superadmin password (typed
-   twice, never printed);
+   (domain and email), whether people reach it over HTTPS (sets
+   `APP_ENV=production`), the optional VPN sidecar, whether the port should
+   only accept local connections, event retention, the default UI
+   language, the host port, and the superadmin password (typed twice,
+   never printed);
 3. 🚀 **writes `.env`, applies the database migration, starts the stack**,
    waits until it is healthy and creates the first superadmin, `admin`.
 
@@ -51,9 +52,11 @@ Paste the printed values (`SECRET_KEY`, `ENCRYPTION_KEY`,
 into `.env`. Optionally set `TZ` (e.g. `Europe/Prague`); defaults to UTC.
 Every variable is explained on [Configuration](Configuration).
 
-> [!TIP]
+> [!IMPORTANT]
 > Once the app sits behind TLS, set `APP_ENV=production` in `.env`: session
-> cookies are then marked `Secure` and browsers get HSTS.
+> cookies are then marked `Secure` and browsers get HSTS. `setup.py` does
+> this for you; an installation set up before 0.83.2 still says
+> `development` and should be switched (then `docker compose up -d`).
 
 Then:
 
