@@ -24,7 +24,7 @@ a long single document doesn't get harder to search as this app grows:
 | Language | Python 3.15 (image `python:3.15.2-slim`, pinned by digest) | fuzzing (Atheris) still runs on 3.14 until Atheris ships 3.15 wheels |
 | Web framework | FastAPI | async, OpenAPI schema for free |
 | Templates / UI | Jinja2 + [htmx](https://htmx.org) 2.0.11 (vendored locally) | no SPA build, no CDN; Swagger UI 5.34.0 and xterm.js 6.0.0 vendored the same way |
-| Database | PostgreSQL 18 (`postgres:18.6`) | via `asyncpg` + SQLAlchemy 2.1 (async) |
+| Database | PostgreSQL 18 (`postgres:18.6`), or TimescaleDB 2.31.0 on it, or your own PostgreSQL | via `asyncpg` + SQLAlchemy 2.1 (async); picked with [Compose profiles](Installation#-what-runs-compose-profiles) |
 | Migrations | Alembic | async engine |
 | Task queue / broker | Redis (`redis:8.10.3`) | broker + result backend for [Celery](https://docs.celeryq.dev/); also backs the login rate limiter |
 | Background tasks | Celery + Celery Beat | one `worker`, exactly one `beat` — never scale `beat` past 1 replica |
@@ -34,7 +34,7 @@ a long single document doesn't get harder to search as this app grows:
 | Auth: TOTP | [`pyotp`](https://github.com/pyauth/pyotp) + [`qrcode`](https://github.com/lincolnloop/python-qrcode) | RFC 6238 |
 | Auth: WebAuthn/passkeys | [`webauthn`](https://github.com/duo-labs/py_webauthn) | ceremony verification |
 | Outbound HTTP | [`httpx2`](https://github.com/pydantic/httpx2) | notifications, GeoIP download, remote logo, OIDC (via Authlib); the maintained successor of httpx, TLS verified against the system trust store |
-| Reverse proxy (optional) | [Caddy](https://caddyproxy.com/) | automatic HTTPS, TLS 1.3, HTTP/3 |
+| Reverse proxy (optional) | [Caddy](https://caddyproxy.com/) | automatic HTTPS, TLS 1.3, HTTP/3; Compose profile `caddy` |
 | Packaging | [`uv`](https://docs.astral.sh/uv/) | `uv.lock` is committed |
 | Containers | Docker (multi-stage) + Compose | |
 

@@ -4,8 +4,8 @@
 
 There are two ways to use Caddy with Honeypot Shelf:
 
-- **Bundled**: `docker-compose.caddy.yml` in this repo runs Caddy for you,
-  wired to the `web` service automatically. Use this unless you already
+- **Bundled**: the Compose profile `caddy` runs Caddy for you, wired to
+  the `web` service automatically. Use this unless you already
   run a reverse proxy on this host.
 - **Standalone**: you already run your own Caddy instance (other sites, or
   you prefer managing it outside this repo). Point it at Honeypot Shelf's
@@ -29,9 +29,16 @@ There are two ways to use Caddy with Honeypot Shelf:
 
 ### Run it
 
+Add `caddy` to `COMPOSE_PROFILES` in `.env` (e.g.
+`COMPOSE_PROFILES=postgres,caddy`; `scripts/setup.py` does this when you
+choose the bundled Caddy), then:
+
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d --build
+docker compose up -d --build
 ```
+
+The old `-f docker-compose.caddy.yml` still works: since 0.86.0 that file
+only switches the profile on.
 
 Caddy will automatically request and renew a certificate from Let's
 Encrypt for `DOMAIN`, store it (and its ACME account state) in the
@@ -102,8 +109,8 @@ openssl s_client -connect your-domain.example.com:443 -tls1_3 </dev/null
 If you run Caddy separately (not via this repo's compose files), add a
 site block pointing at wherever Honeypot Shelf's `web` service is reachable
 from your Caddy host — typically `127.0.0.1:8080` if Caddy runs directly
-on the same machine as `docker compose up -d --build` (the base file,
-without `docker-compose.caddy.yml`):
+on the same machine as `docker compose up -d --build` (without `caddy` in
+`COMPOSE_PROFILES`):
 
 ```caddyfile
 your-domain.example.com {

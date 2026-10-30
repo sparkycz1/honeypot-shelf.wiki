@@ -15,7 +15,10 @@ python3 scripts/setup.py
 
 1. 🔐 **generates every secret** (`SECRET_KEY`, `ENCRYPTION_KEY`,
    `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `INFORM_TOKEN`);
-2. ❓ **asks a few questions** — time zone, the bundled Caddy reverse proxy
+2. ❓ **asks a few questions** — time zone, the database (bundled
+   PostgreSQL, bundled TimescaleDB, or your own — the password is generated
+   into `.env` and the wizard waits while you create the user with it),
+   the bundled Caddy reverse proxy
    (domain and email), whether people reach it over HTTPS (sets
    `APP_ENV=production`), the optional VPN sidecar, whether the port should
    only accept local connections, event retention, the default UI
@@ -50,7 +53,9 @@ python3 scripts/generate_secrets.py
 Paste the printed values (`SECRET_KEY`, `ENCRYPTION_KEY`,
 `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `INFORM_TOKEN`)
 into `.env`. Optionally set `TZ` (e.g. `Europe/Prague`); defaults to UTC.
-Every variable is explained on [Configuration](Configuration).
+Choose what runs with `COMPOSE_PROFILES` ([below](#-what-runs-compose-profiles);
+the example's `postgres` = bundled PostgreSQL, no Caddy). Every variable is
+explained on [Configuration](Configuration).
 
 > [!IMPORTANT]
 > Once the app sits behind TLS, set `APP_ENV=production` in `.env`: session
@@ -78,12 +83,12 @@ nginx/Traefik/Caddy at it — see the reverse-proxy guides:
 [Caddy (standalone)](Reverse-Proxy-Caddy). Or use the **bundled Caddy**
 (automatic HTTPS via Let's Encrypt): set `DOMAIN` and `ACME_EMAIL` in
 `.env`, point that domain's DNS at this host, open ports 80/tcp, 443/tcp
-and 443/udp, then
-`docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d --build`.
+and 443/udp, add `caddy` to `COMPOSE_PROFILES` (e.g. `postgres,caddy`) and
+run `docker compose up -d --build` again.
 
 If a honeypot sits behind a NAT with no port forwarded to it, add
-`-f docker-compose.vpn.yml` too (combine freely with `docker-compose.caddy.yml`
-above) and connect either NetBird or WireGuard from Settings → VPN once
+`-f docker-compose.vpn.yml` (`docker compose -f docker-compose.yml -f
+docker-compose.vpn.yml up -d --build`; works with the `caddy` profile too) and connect either NetBird or WireGuard from Settings → VPN once
 the app is running — see [VPN
 connectivity](Honeypot-Management#-vpn-connectivity-netbird-or-wireguard) for what this does, which of the two to pick, and
 why it's a separate container.
@@ -134,8 +139,8 @@ that.
 >     reverse_proxy web:8080
 > }
 > ```
-> then `docker compose -f docker-compose.yml -f docker-compose.caddy.yml up
-> -d --build` and open `https://<this-host's-LAN-IP>`. `DOMAIN`/`ACME_EMAIL`
+> then, with `caddy` in `COMPOSE_PROFILES`, `docker compose up -d --build`
+> and open `https://<this-host's-LAN-IP>`. `DOMAIN`/`ACME_EMAIL`
 > aren't needed here. To stop the browser warning permanently, install
 > Caddy's local CA on each client (`docker compose exec caddy caddy trust`
 > prints where to find it) — cosmetic only, WebAuthn/clipboard work either
@@ -155,16 +160,144 @@ that.
 > the login rate limiter by spoofing a new "source" every attempt. Turn it
 > on once `TRUSTED_PROXY_IPS` is narrowed to your real proxy (not `*`).
 
-### Postgres tuning
+### Database tuning
 
-`docker-compose.yml`'s `db` service applies a handful of Postgres tuning
-flags from the very first `docker compose up` (`shared_buffers`,
-`effective_cache_size`, `work_mem`, `maintenance_work_mem`, and two
-`autovacuum_*_scale_factor` settings) — sized for a fleet up to roughly
-100 honeypots while staying RAM-conscious, well under Postgres' own stock
-"assume a big dedicated box" numbers. Override any of them via the
-matching `POSTGRES_*` variable in `.env` (see `.env.example`) for a
-bigger fleet/host, or a smaller/constrained one.
+The bundled PostgreSQL and TimescaleDB read the same `POSTGRES_*`
+variables from `.env`, active from the first start, with defaults sized
+for **about 100 honeypots** on a modest host; autovacuum runs more often
+than stock (scale factors 0.05 / 0.02) so the nightly purges don't leave
+dead rows behind. Change a value in `.env`, then `docker compose up -d`
+(the database restarts with it). With your own PostgreSQL set the same
+parameters in its `postgresql.conf`.
+
+| Variable (PostgreSQL setting) | ~100 (default) | ~500 | ~1 000 | ~5 000 |
+|---|---|---|---|---|
+| RAM for the database | ~1 GB | 2–4 GB | 4–8 GB | 16–32 GB |
+| `POSTGRES_SHARED_BUFFERS` (`shared_buffers`, ~25 % of it) | 256MB | 1GB | 2GB | 6GB |
+| `POSTGRES_EFFECTIVE_CACHE_SIZE` (`effective_cache_size`, ~75 %) | 768MB | 3GB | 6GB | 18GB |
+| `POSTGRES_WORK_MEM` (`work_mem`) | 8MB | 16MB | 16MB | 32MB |
+| `POSTGRES_MAINTENANCE_WORK_MEM` (`maintenance_work_mem`) | 128MB | 256MB | 512MB | 1GB |
+| `POSTGRES_MAX_CONNECTIONS` (`max_connections`) | 100 | 100 | 150 | 300 |
+| `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` (web) | 10 / 20 | 15 / 30 | 20 / 40 | 30 / 60 |
+| TimescaleDB: `TIMESCALEDB_MAX_BACKGROUND_WORKERS` | 4 | 4 | 8 | 16 |
+| TimescaleDB: `TIMESCALEDB_MAX_WORKER_PROCESSES` (`max_worker_processes`) | 16 | 16 | 24 | 32 |
+
+- **`max_connections`** ≥ `DB_POOL_SIZE + DB_MAX_OVERFLOW` + worker
+  replicas × concurrency + ~10 (beat, migrate, psql).
+- **`shared_buffers`** about a quarter of the database's RAM,
+  **`effective_cache_size`** about three quarters (it allocates nothing).
+- **`work_mem`** is per sort/hash per query: keep `work_mem ×
+  max_connections` well under the database's RAM.
+- **TimescaleDB background workers** run its compression and retention
+  jobs; `max_worker_processes` must cover them plus PostgreSQL's own 8
+  parallel workers and a few spare.
+
+## 🧩 What runs: Compose profiles
+
+`web`, `worker`, `beat`, `migrate` and Redis always run. Everything else is
+a [Compose profile](https://docs.docker.com/compose/how-tos/profiles/),
+switched on by `COMPOSE_PROFILES` in `.env` (read by `docker compose`
+itself, so no `--profile` flags are needed):
+
+| Profile | Service | What it is |
+|---|---|---|
+| `postgres` | `db` | the bundled PostgreSQL 18.6 (`pg_data` volume) |
+| `timescaledb` | `timescaledb` | the bundled TimescaleDB 2.31.0 on PostgreSQL 18.6 (`ts_data` volume) — never together with `postgres` |
+| `caddy` | `caddy` | the bundled Caddy reverse proxy with automatic HTTPS ([Reverse Proxy - Caddy](Reverse-Proxy-Caddy)) |
+
+| `COMPOSE_PROFILES=` | Result |
+|---|---|
+| `postgres` | bundled PostgreSQL, no proxy (the default) |
+| `postgres,caddy` | bundled PostgreSQL behind the bundled Caddy |
+| `timescaledb` / `timescaledb,caddy` | bundled TimescaleDB, without / with Caddy |
+| *(empty)* / `caddy` | your own PostgreSQL, without / with Caddy |
+
+The **VPN sidecar** stays a separate file (`-f docker-compose.vpn.yml`):
+it changes how `web` and `worker` reach the network, which a profile
+can't do. Every script below detects it by itself.
+
+Both bundled databases answer to the host name `db` inside the stack, so
+the app's settings don't change when you switch. Both are tuned for about
+100 honeypots out of the box — see [Database tuning](#database-tuning).
+
+> [!TIP]
+> **PostgreSQL or TimescaleDB?** PostgreSQL is the default and is fine for
+> most fleets. TimescaleDB is PostgreSQL plus an extension for time-series
+> data; pick it for a fleet of several hundred honeypots, lots of events
+> (a honeypot under a portscan logs thousands an hour), or long
+> retention. It is a drop-in: the same PostgreSQL version, the same
+> backups, and you can switch either way at any time.
+
+### Your own PostgreSQL
+
+Leave `postgres` and `timescaledb` out of `COMPOSE_PROFILES` and point the
+app at an existing PostgreSQL (16 or newer) in `.env`:
+
+```ini
+COMPOSE_PROFILES=            # or: caddy
+POSTGRES_HOST=pg.example.lan
+POSTGRES_PORT=5432
+POSTGRES_DB=honeypotshelf
+POSTGRES_USER=honeypotshelf
+POSTGRES_PASSWORD=…
+# or one URL instead of the five above:
+# DATABASE_URL=postgresql+asyncpg://honeypotshelf:…@pg.example.lan:5432/honeypotshelf
+```
+
+Create the user and an empty database owned by it first
+(`CREATE ROLE honeypotshelf LOGIN PASSWORD '…'; CREATE DATABASE
+honeypotshelf OWNER honeypotshelf;`); `migrate` creates the tables. The
+database must be reachable from the containers (not `localhost` — that is
+the container itself; use the host's LAN address). The `POSTGRES_*` tuning
+variables don't apply: tune your server yourself with the numbers below.
+`scripts/backup.sh` skips the database dump for an own database — back it
+up with your usual tools.
+
+### Switching between PostgreSQL and TimescaleDB
+
+The data moves by itself. Easiest:
+
+```bash
+./scripts/switch_db.sh timescaledb        # or: ./scripts/switch_db.sh postgres
+```
+
+It stops `web`/`worker`/`beat`, makes sure the old database is at the
+current migration, changes `COMPOSE_PROFILES` (keeping `caddy`), stops the
+old database and starts the stack. By hand works too: stop the stack,
+change `postgres` ↔ `timescaledb` in `COMPOSE_PROFILES`, `docker compose
+up -d` (and `docker compose stop db` / `stop timescaledb` if the old one
+still runs — Compose leaves a service of a switched-off profile running).
+
+```mermaid
+flowchart LR
+    M["migrate<br/>creates the empty schema"] --> I["import-from-postgres<br/>(or -timescaledb)"]
+    Old[("old volume<br/>pg_data / ts_data")] -->|"started inside the importer,<br/>local socket only"| I
+    I -->|"every table and sequence"| New[("new database (host db)")]
+    I --> App["web · worker · beat start"]
+```
+
+When the stack starts, `migrate` creates the schema in the new database,
+then the one-off service `import-from-postgres` (or
+`import-from-timescaledb`) starts the old database from its volume inside
+its own container (never on the network), copies every table and
+sequence over and marks the old volume as moved. `web`, `worker` and
+`beat` wait for it. It only copies into a new database nobody has used
+yet (no accounts) or one that was moved away from earlier; when both hold
+data of their own it leaves both alone and says so. Follow it with
+`docker compose logs import-from-postgres`. It refuses, and the stack
+doesn't start, when
+
+- both databases are running (stop the one you are leaving),
+- the old database was not shut down cleanly (its `postmaster.pid` is
+  still there: stop it properly, or set `HONEYPOTSHELF_DB_IMPORT_FORCE=1`
+  in `.env` for one start if you are sure it is not running),
+- the two are at different migrations (start the old profile once so it
+  is upgraded — `switch_db.sh` does this for you).
+
+The old volume (`honeypotshelf_pg_data` or `honeypotshelf_ts_data`) is
+kept, untouched, as a backup. Once you are happy, remove it:
+`docker volume rm honeypotshelf_pg_data`. Switching back later moves the
+newer data back the same way.
 
 ## Custom logo & favicon
 
@@ -206,12 +339,27 @@ to load a third-party image URL.
 
 Pulls the latest code, syncs any new `.env.example` variables into your
 `.env` (`scripts/env_sync.py`), rebuilds, and re-applies migrations.
-Auto-detects whether the bundled Caddy or the VPN sidecar are currently
-running (by their Compose service label, not an `.env` flag) and includes
-the matching overlay file(s) automatically — nothing to pass by hand.
+It runs what `COMPOSE_PROFILES` selects (and stops a bundled database that
+is no longer selected), and auto-detects the VPN sidecar (by its Compose
+service label) to include `docker-compose.vpn.yml` — nothing to pass by
+hand.
 Afterwards it removes the images the stack no longer uses — the previous
 Honeypot Shelf build and any image a version bump replaced (only this
 stack's own, never another project's); `--no-cleanup` keeps them.
+
+> [!IMPORTANT]
+> **Updating to 0.86.0 or later by hand** (`git pull`, not `upgrade.sh`,
+> the setup wizard or Settings → Update, which do this for you): add
+> `COMPOSE_PROFILES=postgres` to `.env` first — `postgres,caddy` if you ran
+> the bundled Caddy (`-f docker-compose.caddy.yml`), nothing if you use
+> your own database. Without it `migrate` stops with *No database: the
+> host 'db' does not exist*. Your data is untouched either way.
+> `docker-compose.caddy.yml` still works for old commands but is no longer
+> needed.
+
+Images are pinned to exact versions (`postgres:18.6`,
+`timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.7`), so
+an update never bumps them silently.
 
 ### From the web UI or the REST API
 
@@ -255,11 +403,10 @@ Both requests are in the audit log (`settings.app_update.check`,
 ```
 
 `stop.sh` stops every container (`docker compose stop` — nothing removed,
-your data stays exactly as it was); `start.sh` starts them again. Both
-auto-detect whether Caddy and/or the VPN sidecar are part of this
-deployment (by each container's own Compose service label, not `.env`),
-so it's the same one command regardless of which overlay file(s) you're
-actually running. `start.sh` refuses to run (pointing at `scripts/
+your data stays exactly as it was, every profile's services included);
+`start.sh` starts what `COMPOSE_PROFILES` names again. Both auto-detect
+the VPN sidecar (by its Compose service label), so it's the same one
+command whichever way this deployment runs. `start.sh` refuses to run (pointing at `scripts/
 setup.py` instead) if it finds no existing containers — it only starts a
 stack already set up once, it doesn't create one.
 
@@ -277,8 +424,10 @@ Writes one timestamped directory under `./backups/` (override with
 `BACKUP_DIR` in `.env`) holding everything needed to rebuild this instance
 from nothing on a fresh host:
 
-- `db.sql.gz` — a `pg_dump` of the whole database, taken live via
-  Postgres's own MVCC snapshot (the stack does **not** need to be stopped).
+- `db.sql.gz` — a `pg_dump` of the whole database (the bundled PostgreSQL
+  or TimescaleDB; `db-kind` says which), taken live via Postgres's own
+  MVCC snapshot (the stack does **not** need to be stopped). Skipped with
+  your own database: back that up with its own tools.
 - `env.backup` — a copy of `.env`. In particular `ENCRYPTION_KEY`: every
   encrypted secret in the database (honeypot passwords/private keys,
   LDAP/OIDC client secrets, NetBird/WireGuard config, TOTP secrets — see
@@ -396,7 +545,10 @@ discarded). Requires typing `restore` to confirm (`--yes` skips that, for
 a scripted DR runbook). Stops `web`/`worker`/`beat`, drops and recreates
 the database from `db.sql.gz`, replaces `.env`, then starts the stack back
 up. Restore onto a checkout already on the version the backup was taken
-from — run `upgrade.sh` afterward if you need to move it forward.
+from — run `upgrade.sh` afterward if you need to move it forward. A
+TimescaleDB backup restores into TimescaleDB only (switch the profile
+first); a PostgreSQL backup restores into either. The restored `.env`
+keeps the current `COMPOSE_PROFILES`.
 
 ## Upgrading stored secrets to AES-256-GCM
 
@@ -416,6 +568,16 @@ docker compose exec web python scripts/reencrypt_secrets.py            # actuall
 
 Re-encrypts under the same `ENCRYPTION_KEY` — this is a format upgrade,
 not a key rotation, and it's safe to run repeatedly (idempotent).
+
+## "No database" or "Two databases" from `migrate`
+
+- *No database: the host 'db' does not exist* — `COMPOSE_PROFILES` in
+  `.env` has neither `postgres` nor `timescaledb`, and no own database is
+  configured. Usually an update by hand past 0.86.0: see the note under
+  [Updating](#updating).
+- *Two databases answer to 'db'* — both bundled databases run. Keep one
+  profile, `docker compose stop db` (or `stop timescaledb`) and start
+  again.
 
 ## Locked out?
 

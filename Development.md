@@ -161,6 +161,18 @@ Every new/changed model must also be imported in
 [`alembic/env.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/alembic/env.py) — a model not imported there is
 invisible to `--autogenerate`.
 
+Migrations run unchanged on the bundled PostgreSQL, the bundled
+TimescaleDB and an operator's own PostgreSQL (16 or newer), so stick to
+plain PostgreSQL in them. Moving data between the two bundled databases
+(`scripts/db_import.sh`) copies every table column by column by name, so
+a new table or column needs nothing extra there.
+
+**Append-only time-series tables** (events, samples, logs) take
+`default=uuid.uuid7` for their `id` (time-ordered keys keep the
+primary-key index compact); every other table keeps `uuid.uuid4`. A
+retention purge goes through `jobs._delete_in_batches` (oldest first,
+5,000 rows per transaction), never one big `DELETE`.
+
 ## Adding a company-scoped route
 
 1. Depend on `app.auth.dependencies.get_current_user` (read) or

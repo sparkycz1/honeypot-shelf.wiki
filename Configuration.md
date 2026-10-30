@@ -45,11 +45,15 @@ Honeypot Shelf is configured in two places, on purpose:
 
 | Variable | Default | What it does |
 |---|---|---|
+| `COMPOSE_PROFILES` | `postgres` | What runs besides the app and Redis: `postgres` or `timescaledb` (the bundled database; neither = your own) and `caddy`, comma-separated — see [Compose profiles](Installation#-what-runs-compose-profiles) |
 | `POSTGRES_USER` / `POSTGRES_DB` | `honeypotshelf` | Database user and name |
-| `POSTGRES_HOST` / `POSTGRES_PORT` | `db` / `5432` | Where PostgreSQL is (the Compose service by default) |
+| `POSTGRES_HOST` / `POSTGRES_PORT` | `db` / `5432` | Where PostgreSQL is (the bundled database by default) |
 | `DATABASE_URL` | built from the above | Set it instead for anything they can't express, e.g. a managed database |
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `10` / `20` | The web process's connection pool |
-| `POSTGRES_SHARED_BUFFERS`, `POSTGRES_EFFECTIVE_CACHE_SIZE`, `POSTGRES_WORK_MEM`, `POSTGRES_MAINTENANCE_WORK_MEM` | `256MB`, `768MB`, `8MB`, `128MB` | PostgreSQL memory, sized for ~100 honeypots — see [Postgres tuning](Installation#postgres-tuning) |
+| `POSTGRES_SHARED_BUFFERS`, `POSTGRES_EFFECTIVE_CACHE_SIZE`, `POSTGRES_WORK_MEM`, `POSTGRES_MAINTENANCE_WORK_MEM` | `256MB`, `768MB`, `8MB`, `128MB` | Memory of the bundled PostgreSQL or TimescaleDB, sized for ~100 honeypots — see [Database tuning](Installation#database-tuning) |
+| `POSTGRES_MAX_CONNECTIONS` | `100` | Connections the bundled database accepts |
+| `TIMESCALEDB_MAX_BACKGROUND_WORKERS` / `TIMESCALEDB_MAX_WORKER_PROCESSES` | `4` / `16` | Bundled TimescaleDB only: its compression/retention workers |
+| `HONEYPOTSHELF_DB_IMPORT_FORCE` | — | `1` for one start: move the data although the old database was not shut down cleanly ([switching](Installation#switching-between-postgresql-and-timescaledb)) |
 | `POSTGRES_AUTOVACUUM_VACUUM_SCALE_FACTOR` / `…_ANALYZE_SCALE_FACTOR` | `0.05` / `0.02` | How eagerly the busy event tables are vacuumed and analyzed |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_DB` | `redis` / `6379` / `0` | Where Redis is |
 | `REDIS_URL` | built from the above | Set it instead for anything they can't express |
