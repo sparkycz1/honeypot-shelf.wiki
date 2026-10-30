@@ -603,6 +603,12 @@ happened.
   minutes, at most 366 days, never ending in the future). The tab's own
   auto-refresh, *Refresh now* and the Activity export all stay on that
   range. Same control and code as debcontrol's.
+- **Long ranges reach today.** A Monitoring chart over more than 20,000
+  samples (30 or 90 days at the default 2-minute interval) keeps every
+  n-th sample plus the newest, evenly across the whole range, so it always
+  ends at the latest reading; rates are computed between the kept samples
+  and stay right. The Activity tab and the Dashboard count events in the
+  database, so a flood (a portscan) is counted in full, never cut short.
 - **Monitoring and Logs look and work like debcontrol's.**
 
   ![Monitoring tab](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/honeypot-monitoring.png)

@@ -113,7 +113,7 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `GET` | `/api/v1/honeypots/{id}/timeline` | The History tab: notes, update runs, outages, audited actions |
 | `POST` | `/api/v1/honeypots/{id}/notes` | Add a note |
 | `DELETE` | `/api/v1/honeypots/{id}/notes/{note_id}` | Delete a note |
-| `GET` | `/api/v1/honeypots/{id}/monitoring` | The Monitoring tab: CPU, RAM, load, network, disks, availability, services (`range_key`=`1h`·`24h`·`7d`·`30d`·`90d`, or `start`+`end`) |
+| `GET` | `/api/v1/honeypots/{id}/monitoring` | The Monitoring tab: CPU, RAM, load, network, disks, availability, services (`range_key`=`1h`·`24h`·`7d`·`30d`·`90d`, or `start`+`end`). `sample_count` counts the whole range; a long range is thinned evenly, so `truncated` is always `false` (kept for compatibility) |
 | `POST` | `/api/v1/honeypots/{id}/monitoring/refresh` | Take a fresh sample now *(write)* |
 | `GET` | `/api/v1/honeypots/{id}/logs` | Journal or a log file (`priority`, `unit`, `boot`, `hide_own`) |
 | `POST` | `/api/v1/honeypots/{id}/test-connection` | Try an SSH connection |
