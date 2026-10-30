@@ -517,6 +517,17 @@ version keeps using until a value is saved. `GET /api/v1/settings` returns
 the value in force as `event_retention_days`; a change is audited as
 `settings.event_retention.update`.
 
+> [!TIP]
+> Every retention purge (events, monitoring and availability samples,
+> audit log, dashboard trends, update runs, notification log, terminal
+> recordings) deletes **oldest first, 5,000 rows per transaction**. A
+> first purge after shortening a retention never holds one long lock on
+> the table, and what is deleted and audited stays the same.
+>
+> The sample tables also carry BRIN indexes on their time column, and new
+> rows in the time-series and log tables get time-ordered **UUIDv7** ids,
+> which keep their primary-key indexes compact (since 0.85.0).
+
 ## 🌍 GeoIP and the Map page
 
 <p align="center">
