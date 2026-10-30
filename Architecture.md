@@ -66,6 +66,49 @@ no forwarder or push setup on its side at all — `web`/`worker` reach out
 over SSH and read whatever's new in OpenCanary's own log. See
 [Honeypot Management](Honeypot-Management#-how-events-arrive-an-ssh-poll-nothing-pushed).
 
+### TimescaleDB
+
+The same schema runs on PostgreSQL and TimescaleDB (that is what lets
+[switching](Installation#switching-between-postgresql-and-timescaledb)
+copy the data table by table). When the database has the `timescaledb`
+extension,
+[`app/db/timescale.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/db/timescale.py)
+adds, idempotently, as the last step of the `migrate` service
+(`python -m app.db.timescale` after `alembic upgrade head`; nothing on
+PostgreSQL):
+
+| Table | Hypertable chunks | Compressed after |
+|---|---|---|
+| `honeypot_events` (OpenCanary events) | 1 day | **30 days** |
+| `honeypot_monitoring_samples` | 1 day | 7 days |
+| `honeypot_reachability_samples` (availability) | 1 day | 7 days |
+
+- **Hypertables**: existing rows are moved into chunks the first time.
+  The primary keys are `(id, <time column>)` on both databases, since a
+  hypertable needs the time column in every unique index.
+- **Compression** (TimescaleDB's columnstore, segmented by honeypot,
+  newest first). Events wait a month: the Events page searches recent
+  events by source address and alert type, which compressed chunks would
+  slow down.
+- **Retention stays the app's own** (Settings, per honeypot, audited).
+  The nightly purges first drop whole chunks: events older than the event
+  retention; samples older than the longest retention any honeypot has
+  (skipped while some honeypot keeps its history forever). Then they
+  delete what is left (the rest of the oldest day, a shorter per-honeypot
+  retention) row by row, as on PostgreSQL. No TimescaleDB retention job
+  is used; the audit entry says how many chunks went.
+
+> [!NOTE]
+> debcontrol also keeps daily continuous aggregates for its status page.
+> Nothing in Honeypot Shelf reads per-day availability, and the
+> Dashboard's daily trend has its own rollup (`CompanySnapshot`), so
+> there are none here.
+
+`scripts/restore.sh` uses `timescaledb_pre_restore()` /
+`timescaledb_post_restore()`. Settings → Checks & retention and `GET
+/api/v1/settings` (`timescaledb`) show the version and the compression
+ages.
+
 ## 📂 Project structure
 
 ```

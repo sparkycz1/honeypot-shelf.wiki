@@ -165,7 +165,13 @@ Migrations run unchanged on the bundled PostgreSQL, the bundled
 TimescaleDB and an operator's own PostgreSQL (16 or newer), so stick to
 plain PostgreSQL in them. Moving data between the two bundled databases
 (`scripts/db_import.sh`) copies every table column by column by name, so
-a new table or column needs nothing extra there.
+a new table or column needs nothing extra there. A new history table that
+should become a hypertable needs its time column in the primary key and
+an entry in `HYPERTABLES` in
+[`app/db/timescale.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/db/timescale.py);
+check TimescaleDB-specific code against the real image
+(`timescale/timescaledb:2.31.0-pg18`, then `alembic upgrade head` and
+`python -m app.db.timescale`), since the test suite runs on SQLite.
 
 **Append-only time-series tables** (events, samples, logs) take
 `default=uuid.uuid7` for their `id` (time-ordered keys keep the

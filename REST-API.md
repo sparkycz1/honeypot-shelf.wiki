@@ -272,7 +272,7 @@ say `has_channel_token`, and leaving it out of an edit keeps it.
 | `POST` | `/api/v1/users/{id}/sessions/revoke-all` | Sign them out everywhere |
 | `GET` | `/api/v1/audit` · `/api/v1/audit/export` | The audit log, or an export of it |
 | `GET` | `/api/v1/terminal-recordings[/{id}]` | Recorded terminal sessions |
-| `GET` | `/api/v1/settings` | Current settings (no secrets) |
+| `GET` | `/api/v1/settings` | Current settings (no secrets); `timescaledb` holds the TimescaleDB version and compression ages, `null` on PostgreSQL |
 | `GET` / `PATCH` | `/api/v1/settings/checks` | Timeouts and background-check intervals |
 | `GET` / `PATCH` | `/api/v1/settings/retention` | How long each kind of history is kept (`null` = forever) |
 | `GET` / `PUT` | `/api/v1/settings/geoip` | GeoIP source; the URLs are write-only |

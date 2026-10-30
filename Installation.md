@@ -226,7 +226,12 @@ the app's settings don't change when you switch. Both are tuned for about
 > data; pick it for a fleet of several hundred honeypots, lots of events
 > (a honeypot under a portscan logs thousands an hour), or long
 > retention. It is a drop-in: the same PostgreSQL version, the same
-> backups, and you can switch either way at any time.
+> backups, and you can switch either way at any time. On TimescaleDB the
+> events and the monitoring history are stored in one-day chunks that are
+> compressed (samples after 7 days, events after 30), and old days are
+> dropped whole instead of row by row
+> ([Architecture](Architecture#timescaledb)). Pages, settings and the API
+> work the same on both.
 
 ### Your own PostgreSQL
 
@@ -252,6 +257,11 @@ the container itself; use the host's LAN address). The `POSTGRES_*` tuning
 variables don't apply: tune your server yourself with the numbers below.
 `scripts/backup.sh` skips the database dump for an own database — back it
 up with your usual tools.
+
+If your server has TimescaleDB (in `shared_preload_libraries`), run
+`CREATE EXTENSION timescaledb;` in the database once (as a superuser) and
+start the stack again: Honeypot Shelf notices the extension and sets up
+its history tables the same way as on the bundled TimescaleDB.
 
 ### Switching between PostgreSQL and TimescaleDB
 
