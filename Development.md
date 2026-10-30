@@ -9,7 +9,7 @@ uv sync                # installs into .venv, including dev dependencies
 ```
 
 Needs **uv 0.13 or newer** (`required-version` in `pyproject.toml`): the
-project pins Python 3.14.8 in `.python-version`, which older uv releases
+project pins Python 3.15.2 in `.python-version`, which older uv releases
 can't download.
 
 No bare-metal run path (see [Installation](Installation)) — but tests run
@@ -19,7 +19,7 @@ for lint/type-check/tests.
 ## Commands
 
 ```bash
-uv run pytest                        # full suite
+uv run pytest -n auto                # full suite, on every CPU core
 uv run pytest tests/test_x.py -k y   # one test
 uv run ruff check .                   # lint
 uv run ruff format .                  # format
@@ -36,6 +36,14 @@ proposing it (security updates come at once) and bundles a week's minor and
 patch bumps into one PR per ecosystem. A new push to a PR cancels the
 checks still running for the previous one. Nothing here needs a real Postgres/Redis —
 see `tests/conftest.py`.
+
+> [!TIP]
+> **Why the suite is fast.** The schema is built once per test process and
+> copied into each test's own in-memory database (no `create_all` per
+> test), all tests in a process share one SQLAlchemy engine so compiled
+> queries stay cached (its tables are emptied after every test), and
+> `pytest -n auto` (pytest-xdist) spreads the tests over every core. About
+> 1000 tests take under 20 seconds on four cores, instead of 85.
 
 **CodeQL** (`codeql.yml`) scans Python, the app's JavaScript and the
 workflows; `.github/codeql/codeql-config.yml` leaves out vendored bundles,

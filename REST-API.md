@@ -39,7 +39,7 @@ A token can be **narrowed** when it is created, never widened later
 | Option | Effect |
 |---|---|
 | **Read-only** | only `GET`/`HEAD`; anything else is `403` |
-| **Only these companies** | the token sees just those companies (the overlap with the account's memberships); superadmin-only routes refuse it |
+| **Only these companies** | the token sees just those companies (the overlap with the account's memberships), and can write only where the account has read + write *in one of them*; superadmin-only routes and Initialize refuse it, and of the account's notification rules and send history it sees only those about its companies |
 | **Expiry** | the token stops working after that date |
 
 A token stops working the moment its account is deactivated or loses API
@@ -222,7 +222,7 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
 ### 🌱 Initialize
 
 Turn a fresh device into a honeypot, like the [Initialize](Honeypot-Initialize)
-page *(read + write access)*.
+page *(read + write access, with a token not limited to some companies — a new device belongs to no company yet, and the history covers the whole fleet)*.
 
 | Method | Path | What it does |
 |---|---|---|
