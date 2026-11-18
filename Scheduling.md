@@ -51,6 +51,11 @@ winter alike. Across a daylight-saving change, a time that doesn't exist
 runs at the next valid minute and one that happens twice runs once. New
 tasks start in the instance's `TZ`.
 
+> [!NOTE]
+> Since 0.87.1 (croniter 7) a field that starts at its maximum followed by
+> a step, such as `59/15` or `* * * * 6/1`, means just that one value, as
+> in standard cron. Write `*/15` for "every 15 minutes".
+
 While you type, the form shows the **next five runs** — in the task's
 zone, and in server time when that differs — or says the expression
 isn't valid yet.

@@ -33,7 +33,9 @@ what `uv.lock` would install. [Dependabot](https://github.com/sparkycz1/honeypot
 watches for newer fixed versions of Python, Docker, and GitHub Actions
 dependencies on top of that: it waits 7 days after a release before
 proposing it (security updates come at once) and bundles a week's minor and
-patch bumps into one PR per ecosystem. A new push to a PR cancels the
+patch bumps into one PR per ecosystem. The Python base image only gets
+patch bumps: a new Python minor (never an alpha, beta or rc) is adopted on
+purpose in a dependency round. A new push to a PR cancels the
 checks still running for the previous one. Nothing here needs a real Postgres/Redis —
 see `tests/conftest.py`.
 
@@ -170,7 +172,7 @@ should become a hypertable needs its time column in the primary key and
 an entry in `HYPERTABLES` in
 [`app/db/timescale.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/db/timescale.py);
 check TimescaleDB-specific code against the real image
-(`timescale/timescaledb:2.31.0-pg18`, then `alembic upgrade head` and
+(`timescale/timescaledb:2.32.0-pg18`, then `alembic upgrade head` and
 `python -m app.db.timescale`), since the test suite runs on SQLite.
 
 **Append-only time-series tables** (events, samples, logs) take

@@ -23,8 +23,8 @@ a long single document doesn't get harder to search as this app grows:
 |---|---|---|
 | Language | Python 3.15 (image `python:3.15.2-slim`, pinned by digest) | fuzzing (Atheris) still runs on 3.14 until Atheris ships 3.15 wheels |
 | Web framework | FastAPI | async, OpenAPI schema for free |
-| Templates / UI | Jinja2 + [htmx](https://htmx.org) 2.0.11 (vendored locally) | no SPA build, no CDN; Swagger UI 5.34.0 and xterm.js 6.0.0 vendored the same way |
-| Database | PostgreSQL 18 (`postgres:18.6`), or TimescaleDB 2.31.0 on it, or your own PostgreSQL | via `asyncpg` + SQLAlchemy 2.1 (async); picked with [Compose profiles](Installation#-what-runs-compose-profiles) |
+| Templates / UI | Jinja2 + [htmx](https://htmx.org) 2.0.11 (vendored locally) | no SPA build, no CDN; Swagger UI 5.35.0 and xterm.js 6.0.0 vendored the same way |
+| Database | PostgreSQL 18 (`postgres:18.7`), or TimescaleDB 2.32.0 on it, or your own PostgreSQL | via `asyncpg` + SQLAlchemy 2.1 (async); picked with [Compose profiles](Installation#-what-runs-compose-profiles) |
 | Migrations | Alembic | async engine |
 | Task queue / broker | Redis (`redis:8.10.3`) | broker + result backend for [Celery](https://docs.celeryq.dev/); also backs the login rate limiter |
 | Background tasks | Celery + Celery Beat | one `worker`, exactly one `beat` — never scale `beat` past 1 replica |
@@ -103,6 +103,16 @@ PostgreSQL):
 > Nothing in Honeypot Shelf reads per-day availability, and the
 > Dashboard's daily trend has its own rollup (`CompanySnapshot`), so
 > there are none here.
+
+> [!TIP]
+> **A newer TimescaleDB image updates the extension by itself.** A new
+> image leaves an existing database on its old extension version until
+> `ALTER EXTENSION timescaledb UPDATE` runs, and that has to be the first
+> statement of a session. Since 0.87.1 the `migrate` service does it on a
+> connection of its own before anything else (`migrate` log:
+> *extension updated 2.31.0 -> 2.32.0*). On your own PostgreSQL, where the
+> app's role may not own the extension, it only logs the command for an
+> administrator to run in a fresh `psql -X` session.
 
 `scripts/restore.sh` uses `timescaledb_pre_restore()` /
 `timescaledb_post_restore()`. Settings → Checks & retention and `GET

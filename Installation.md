@@ -201,8 +201,8 @@ itself, so no `--profile` flags are needed):
 
 | Profile | Service | What it is |
 |---|---|---|
-| `postgres` | `db` | the bundled PostgreSQL 18.6 (`pg_data` volume) |
-| `timescaledb` | `timescaledb` | the bundled TimescaleDB 2.31.0 on PostgreSQL 18.6 (`ts_data` volume) — never together with `postgres` |
+| `postgres` | `db` | the bundled PostgreSQL 18.7 (`pg_data` volume) |
+| `timescaledb` | `timescaledb` | the bundled TimescaleDB 2.32.0 on PostgreSQL 18.7 (`ts_data` volume) — never together with `postgres` |
 | `caddy` | `caddy` | the bundled Caddy reverse proxy with automatic HTTPS ([Reverse Proxy - Caddy](Reverse-Proxy-Caddy)) |
 
 | `COMPOSE_PROFILES=` | Result |
@@ -367,8 +367,8 @@ stack's own, never another project's); `--no-cleanup` keeps them.
 > `docker-compose.caddy.yml` still works for old commands but is no longer
 > needed.
 
-Images are pinned to exact versions (`postgres:18.6`,
-`timescale/timescaledb:2.31.0-pg18`, `redis:8.10.3`, `caddy:2.11.7`), so
+Images are pinned to exact versions (`postgres:18.7`,
+`timescale/timescaledb:2.32.0-pg18`, `redis:8.10.3`, `caddy:2.11.9`), so
 an update never bumps them silently.
 
 ### From the web UI or the REST API
