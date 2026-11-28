@@ -172,7 +172,7 @@ should become a hypertable needs its time column in the primary key and
 an entry in `HYPERTABLES` in
 [`app/db/timescale.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/db/timescale.py);
 check TimescaleDB-specific code against the real image
-(`timescale/timescaledb:2.32.0-pg18`, then `alembic upgrade head` and
+(`timescale/timescaledb:2.32.1-pg18`, then `alembic upgrade head` and
 `python -m app.db.timescale`), since the test suite runs on SQLite.
 
 **Append-only time-series tables** (events, samples, logs) take

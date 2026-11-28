@@ -23,10 +23,10 @@ a long single document doesn't get harder to search as this app grows:
 |---|---|---|
 | Language | Python 3.15 (image `python:3.15.2-slim`, pinned by digest) | fuzzing (Atheris) still runs on 3.14 until Atheris ships 3.15 wheels |
 | Web framework | FastAPI | async, OpenAPI schema for free |
-| Templates / UI | Jinja2 + [htmx](https://htmx.org) 2.0.11 (vendored locally) | no SPA build, no CDN; Swagger UI 5.35.0 and xterm.js 6.0.0 vendored the same way |
-| Database | PostgreSQL 18 (`postgres:18.7`), or TimescaleDB 2.32.0 on it, or your own PostgreSQL | via `asyncpg` + SQLAlchemy 2.1 (async); picked with [Compose profiles](Installation#-what-runs-compose-profiles) |
+| Templates / UI | Jinja2 + [htmx](https://htmx.org) 2.0.11 (vendored locally) | no SPA build, no CDN; Swagger UI 5.36.0 and xterm.js 6.0.0 vendored the same way |
+| Database | PostgreSQL 18 (`postgres:18.7`), or TimescaleDB 2.32.1 on it, or your own PostgreSQL | via `asyncpg` + SQLAlchemy 2.1 (async); picked with [Compose profiles](Installation#-what-runs-compose-profiles) |
 | Migrations | Alembic | async engine |
-| Task queue / broker | Redis (`redis:8.10.3`) | broker + result backend for [Celery](https://docs.celeryq.dev/); also backs the login rate limiter |
+| Task queue / broker | Redis (`redis:8.12.0`) | broker + result backend for [Celery](https://docs.celeryq.dev/); also backs the login rate limiter |
 | Background tasks | Celery + Celery Beat | one `worker`, exactly one `beat` — never scale `beat` past 1 replica |
 | Auth: passwords | [`argon2-cffi`](https://github.com/hynek/argon2-cffi) | argon2id |
 | Auth: LDAP | [`ldap3`](https://github.com/cannatag/ldap3) | pure Python |
