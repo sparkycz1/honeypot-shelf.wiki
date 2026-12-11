@@ -111,7 +111,10 @@ connect to its tunnel address just works.
 
 Both run inside an optional privileged `vpn` sidecar
 (`docker-compose.vpn.yml`); `web`/`worker` borrow its network namespace
-rather than gaining privilege of their own. `AppSettings.vpn_provider`
+rather than gaining privilege of their own. They talk to it over a
+control socket that only the unprivileged `app` user can open (mode
+`0600`); if that user is ever missing from the image, the sidecar refuses
+to start rather than leave the socket world-writable. `AppSettings.vpn_provider`
 is set only by whichever `connect()` last succeeded, never edited
 directly — connecting one best-effort disconnects the other. This is a
 **different** NetBird connection from the one on the Initialize form —

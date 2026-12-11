@@ -202,7 +202,7 @@ itself, so no `--profile` flags are needed):
 | Profile | Service | What it is |
 |---|---|---|
 | `postgres` | `db` | the bundled PostgreSQL 18.7 (`pg_data` volume) |
-| `timescaledb` | `timescaledb` | the bundled TimescaleDB 2.32.1 on PostgreSQL 18.7 (`ts_data` volume) — never together with `postgres` |
+| `timescaledb` | `timescaledb` | the bundled TimescaleDB 2.32.3 on PostgreSQL 18.7 (`ts_data` volume) — never together with `postgres` |
 | `caddy` | `caddy` | the bundled Caddy reverse proxy with automatic HTTPS ([Reverse Proxy - Caddy](Reverse-Proxy-Caddy)) |
 
 | `COMPOSE_PROFILES=` | Result |
@@ -368,8 +368,16 @@ stack's own, never another project's); `--no-cleanup` keeps them.
 > needed.
 
 Images are pinned to exact versions (`postgres:18.7`,
-`timescale/timescaledb:2.32.1-pg18`, `redis:8.12.0`, `caddy:2.11.9`), so
+`timescale/timescaledb:2.32.3-pg18`, `redis:8.12.2`, `caddy:2.11.9`), so
 an update never bumps them silently.
+
+> [!NOTE]
+> **PostgreSQL stays on 18 for now.** PostgreSQL 19 is out, but a new
+> major can't open the old major's data directory (it needs `pg_upgrade`
+> or a dump and restore), and TimescaleDB has no PostgreSQL 19 image yet.
+> A major version is adopted on purpose, with an upgrade path, once both
+> bundled databases can move together; Dependabot only proposes 18.x
+> patch releases until then.
 
 ### From the web UI or the REST API
 

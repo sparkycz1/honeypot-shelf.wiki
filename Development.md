@@ -10,7 +10,8 @@ uv sync                # installs into .venv, including dev dependencies
 
 Needs **uv 0.13 or newer** (`required-version` in `pyproject.toml`): the
 project pins Python 3.15.2 in `.python-version`, which older uv releases
-can't download.
+can't download. (The Docker image already runs 3.15.3; `.python-version`
+follows once uv ships a 3.15.3 build.)
 
 No bare-metal run path (see [Installation](Installation)) — but tests run
 against in-memory SQLite, not real Postgres, so `uv sync` alone is enough
@@ -172,7 +173,7 @@ should become a hypertable needs its time column in the primary key and
 an entry in `HYPERTABLES` in
 [`app/db/timescale.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/db/timescale.py);
 check TimescaleDB-specific code against the real image
-(`timescale/timescaledb:2.32.1-pg18`, then `alembic upgrade head` and
+(`timescale/timescaledb:2.32.3-pg18`, then `alembic upgrade head` and
 `python -m app.db.timescale`), since the test suite runs on SQLite.
 
 **Append-only time-series tables** (events, samples, logs) take

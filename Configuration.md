@@ -79,7 +79,7 @@ Honeypot Shelf is configured in two places, on purpose:
 
 | Variable | Default | What it does |
 |---|---|---|
-| `NETBIRD_VERSION` | pinned, e.g. `0.80.0` | NetBird client built into the image — **always required**, bump deliberately |
+| `NETBIRD_VERSION` | pinned, e.g. `0.85.0` | NetBird client built into the image — **always required**, bump deliberately |
 | `NETBIRD_DAEMON_ADDR` | `unix:///var/run/netbird/sock` | NetBird daemon socket |
 | `NETBIRD_LOG_PATH` | `/var/log/netbird/client.log` | NetBird log shown in Settings → VPN |
 | `NETBIRD_COMMAND_TIMEOUT_SECONDS` | `30` | Timeout for `netbird` commands |
