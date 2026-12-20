@@ -186,6 +186,17 @@ project's own wiki for the exhaustive version. Specifically:
   plain `BaseLayout`. The standalone preset's top bar is left out on
   purpose: its logo is an SVG carrying an inline `<style>` the CSP
   refuses, and its "Explore" box (load another spec URL) has no use here.
+- **Scripts run as root on a honeypot** (Initialize, the OpenCanary
+  module editor's Apply, the MAC address unit, watched files) are written
+  by the login account to a fresh `mktemp` file,
+  `/tmp/.honeypotshelf-<purpose>-XXXXXXXX` (mode 0600), run once with
+  `sudo bash` and removed. Never a fixed name: another local account
+  could pre-create a fixed path in world-writable `/tmp` and swap the
+  script before root runs it. The onboarding sudoers rule
+  (`bash /tmp/.honeypotshelf-*`) already covers these names. The
+  OpenCanary config itself is written by root straight next to
+  `/etc/opencanaryd/opencanary.conf` and renamed into place (root-owned,
+  0644), so it never passes through `/tmp`.
 - **Containers**: web/worker/beat/migrate run as an unprivileged user with
   every Linux capability dropped and `no-new-privileges`; only the
   optional VPN sidecar keeps `NET_ADMIN`.
