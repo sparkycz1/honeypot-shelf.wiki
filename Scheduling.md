@@ -56,6 +56,20 @@ tasks start in the instance's `TZ`.
 > a step, such as `59/15` or `* * * * 6/1`, means just that one value, as
 > in standard cron. Write `*/15` for "every 15 minutes".
 
+> [!IMPORTANT]
+> Since 0.87.5 (croniter 8) a few unusual expressions fire exactly as
+> written, where they used to fire at other times:
+>
+> - a day-of-month step with a day of week, such as `0 0 */5 * 1-5`, fires
+>   when **either** matches, like any other pair of day fields;
+> - an hour range that wraps past midnight keeps its step, so `0 23-3/2 * * *`
+>   runs at 23:00, 01:00 and 03:00;
+> - `31-L` in the day of month means the 31st only.
+>
+> Expressions croniter 8 refuses, such as `5,5#3` or month `6-0`, can't
+> be saved; a task already stored with one is disabled and logged instead
+> of running. Plain schedules like `0 3 * * *` are unchanged.
+
 While you type, the form shows the **next five runs** — in the task's
 zone, and in server time when that differs — or says the expression
 isn't valid yet.

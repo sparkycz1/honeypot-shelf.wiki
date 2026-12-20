@@ -8,10 +8,9 @@
 uv sync                # installs into .venv, including dev dependencies
 ```
 
-Needs **uv 0.13 or newer** (`required-version` in `pyproject.toml`): the
-project pins Python 3.15.2 in `.python-version`, which older uv releases
-can't download. (The Docker image already runs 3.15.3; `.python-version`
-follows once uv ships a 3.15.3 build.)
+Needs **uv 0.14 or newer** (`required-version` in `pyproject.toml`): the
+project pins Python 3.15.3 in `.python-version` (the same version the
+Docker image runs), which older uv releases can't download.
 
 No bare-metal run path (see [Installation](Installation)) — but tests run
 against in-memory SQLite, not real Postgres, so `uv sync` alone is enough
