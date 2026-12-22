@@ -195,6 +195,28 @@ retention purge goes through `jobs._delete_in_batches` (oldest first,
 4. Add the equivalent i18n keys to **every** `app/i18n/locales/*.json`
    file if the page has user-facing strings going through `t()`.
 
+## Working with htmx 4
+
+Most examples online are for htmx 2. What differs here:
+
+| In htmx 2 | In htmx 4 |
+|---|---|
+| `htmx:afterSwap`, on the swapped element | `htmx:after:settle`, on the swapped element |
+| `htmx:beforeSwap` | `htmx:before:swap`, on the element that made the request; targets are in `detail.tasks` |
+| attributes are inherited | only with `:inherited`, e.g. `hx-target:inherited` |
+| a new request replaces the running one | it waits; `hx-sync="replace"` for search boxes |
+
+The settings are in `base.html`. debcontrol is still on htmx 2, so
+`htmx-events.js` repeats the events the shared `monitoring-chart.js` needs
+under their old names.
+
+## Error texts
+
+Validation and background jobs write their errors in English, because the
+API and the audit log use them too. A page translates them when it shows
+them: `{{ message_text(request, error) }}`. A new one needs a `message.*`
+key in every locale file; `tests/test_messages.py` checks it.
+
 ## Adding a new i18n string
 
 Wrap it in `{{ t(request, "area.key") }}` in the template, then add

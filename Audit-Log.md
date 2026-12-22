@@ -65,6 +65,12 @@ two concurrent entries can never both link to the same previous hash.
 reports the first broken link, if any — a proactive integrity check,
 not something that only fires when someone goes looking.
 
+The daily purge notes the last entry it removes and that entry's hash
+(`AuditChainState.purged_sequence`/`purged_hash`), and the oldest entry
+left must continue from exactly there. So a log shortened by retention
+verifies fine, while entries somebody deleted from its beginning are
+reported.
+
 Logging commits independently of whatever the caller is doing, *after*
 its own commit — a failed audit write can never roll back the action it
 describes, and a rejected/blocked action still gets its own record even

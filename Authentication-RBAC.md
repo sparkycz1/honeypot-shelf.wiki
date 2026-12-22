@@ -63,6 +63,15 @@ simplification: **no per-role mandatory TOTP** (there are no roles) —
 TOTP/passkeys are purely self-service; a fleet-wide "require 2FA"
 toggle would live on `AppSettings` instead.
 
+- **Codes work once.** An authenticator code, or any older one, is refused
+  after it was used (`User.totp_last_step`); so is a recovery code.
+- **Changing your own password** signs out your other sessions, including
+  those you opened as another user.
+- **The sign-in form** takes as long for an unknown name as for a wrong
+  password, so it doesn't reveal which accounts exist.
+- A session's "last seen" and its sliding expiry are written at most once a
+  minute, not on every request.
+
 A token can be narrowed when it is created (never widened, and not changed
 later — revoke and create a new one):
 
@@ -180,6 +189,9 @@ restores the superadmin's own session instead of a full sign-out — like
 closing a `su` shell — falling back to an ordinary logout only if that
 return cookie is missing/expired or the original session no longer
 validates.
+
+The borrowed session ends as soon as that superadmin is deactivated,
+demoted, deleted or changes their password.
 
 Guardrails: can't impersonate yourself, can't impersonate a disabled
 account, can't impersonate another superadmin (no chains). Every start/

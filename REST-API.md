@@ -108,7 +108,7 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `GET` | `/api/v1/honeypots/package-search?q=` | Which honeypots have a package installed (`pkg_source`: apt, flatpak, snap) |
 | `GET` | `/api/v1/honeypots/config/export` | Export honeypots (structure only, no secrets) |
 | `POST` | `/api/v1/honeypots/config/import` | Import that export |
-| `GET` | `/api/v1/honeypots/pending` | Honeypots waiting for review after [self-registration](#-self-registration-post-apiinform) |
+| `GET` | `/api/v1/honeypots/pending` | Honeypots waiting for review after [self-registration](#-self-registration-post-apiinform). Needs write access: a read-only account or token gets 403 (since 0.88.0) |
 | `POST` | `/api/v1/honeypots/pending/{id}/dismiss` | Dismiss one |
 | `GET` | `/api/v1/honeypots/{id}/timeline` | The History tab: notes, update runs, outages, audited actions |
 | `POST` | `/api/v1/honeypots/{id}/notes` | Add a note |
@@ -292,6 +292,10 @@ A honeypot that isn't known yet can announce itself, so nobody has to
 type its address in. It shows up at the top of the **Honeypots** page, under *Pending*, for a superadmin to review —
 nothing is trusted, and adding it still goes through the normal form and
 the host-key check.
+
+> [!NOTE]
+> After 30 rejected calls in 5 minutes an address gets `429` instead of
+> `401`, and those are not written to the audit log.
 
 ```bash
 curl -X POST https://shelf.example.com/api/inform \

@@ -603,8 +603,11 @@ happened.
   Dashboard, Map, Audit log and Companies panels are marked
   `data-quiet-swap`: `quiet-swap.js` drops a response identical to the
   previous one instead of swapping it in, and such a swap is never
-  tinted. Small panels (a status badge, the update panel) still flash
-  briefly when they change.
+  tinted. Small panels (a status badge, the update panel) are marked
+  `data-flash-swap`: the same, plus a brief highlight when their text
+  changed.
+- **A click that fails says so** in the corner of the page
+  (`request-errors.js`). Background refreshes stay silent and try again.
 - **The honeypot list's bulk bar** shows once a row is ticked
   (`bulk-select.js`, `data-bulk-bar`), with Restart / Shut down / Delete
   set apart. Under 760 px the table becomes one card per honeypot — CSS
