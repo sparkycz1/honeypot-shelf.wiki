@@ -9,6 +9,7 @@
 
 **Use it**
 - 🍯 [Honeypot Management](Honeypot-Management)
+- 📋 [Events, attackers, blocklist](Events-and-Attackers)
 - 🌱 [Initialize](Honeypot-Initialize)
 - 🔔 [Notifications](Notifications)
 - ⏱️ [Scheduling](Scheduling)

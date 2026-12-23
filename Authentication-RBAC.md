@@ -118,7 +118,8 @@ Superadmins set, on Settings → Security:
 - **Allow access only from these networks** — IPs/CIDRs, one per line;
   empty = from anywhere. Enforced before any session lookup on the web UI,
   the REST API and every WebSocket (terminal, Initialize, live updates);
-  `/healthz`, `/api/inform` (honeypot self-registration) and static assets
+  `/healthz`, `/api/inform` (honeypot self-registration), a company's
+  [blocklist](Events-and-Attackers#-the-blocklist) and static assets
   stay reachable. A list that excludes the address saving it is refused,
   so you can't lock yourself out. The client address is the one
   `ProxyHeadersMiddleware` resolves — behind a reverse proxy, set

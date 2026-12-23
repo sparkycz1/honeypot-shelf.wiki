@@ -183,6 +183,11 @@ project's own wiki for the exhaustive version. Specifically:
   browser marks as started by another site or subdomain
   (`Sec-Fetch-Site`) is refused with a 403. `/api/` is exempt: it needs a
   bearer token no other site can make a browser send.
+- **The blocklist feed** (`/api/blocklist/<token>.txt`) is opened by a
+  256-bit token in its address, of which only the hash is stored. It is
+  outside the sign-in network allowlist, limited on wrong tokens, and
+  `app.core.logging` hides the token in uvicorn's access log. What may be
+  on it: [The blocklist](Events-and-Attackers#-the-blocklist).
 - **Open terminals and followed logs** re-check the account every 30
   seconds and close once it is signed out, deactivated or may no longer
   write to that honeypot. The session's idle timeout closes them too,

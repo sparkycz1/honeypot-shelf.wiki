@@ -579,6 +579,17 @@ in-memory check, not a database round trip, at the price of a freshly
 downloaded database taking up to an hour to be picked up by an
 already-running `web`/`worker` process.
 
+**The provider database** is optional: a second download address on the same
+tab (GeoLite2-ASN or a compatible `.mmdb`) adds which network an address
+belongs to, stored with each new event (`src_asn`, `src_as_name`) and shown
+on [Attackers](Events-and-Attackers#-attackers) and on events. The two
+databases are downloaded independently, so one failing never holds up the
+other. Removing the address deletes the downloaded database.
+
+**On the Map, a dot or a country opens its events.** Pick a range (30 days
+unless you choose another) and, with more than one company, a company. A
+drag that starts on a dot moves the map and does not open anything.
+
 **The Map page** (company-scoped exactly like the Dashboard) plots
 every located event on a real (if label-free) world coastline — traced
 once, offline, from Natural Earth's public-domain land outline, not a

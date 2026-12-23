@@ -109,7 +109,7 @@ Administration → **Settings**, superadmin only. Every change is audited.
 | **Checks & retention** | How often honeypots are pinged, polled for events, sampled and refreshed, timeouts and concurrency — and how long events, audit entries, trends, update runs, monitoring samples and notification history are kept |
 | **Security** | Sign-in policy (session lifetime, inactivity, required second factor, confirming before sensitive actions, lockout, network allowlist), verifying the audit log's hash chain, opt-in terminal session recording |
 | **Integrations** | Syslog for the audit log, LDAP, OIDC single sign-on, SMTP for email notifications, the MAC-address manufacturer list |
-| **GeoIP** | Download address(es) of a MaxMind-format database for the [Map](Honeypot-Management#-geoip-and-the-map-page) |
+| **GeoIP** | Download address(es) of a MaxMind-format database for the [Map](Honeypot-Management#-geoip-and-the-map-page), and optionally one of network providers |
 | **VPN** | NetBird or WireGuard for reaching honeypots behind NAT |
 | **Backup & restore** | Automatic encrypted backups, a backup on demand, restore |
 | **Update** | Installed and newest version, one-click upgrade — see [Updating](Installation#updating) |

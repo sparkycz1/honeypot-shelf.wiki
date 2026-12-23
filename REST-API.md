@@ -197,13 +197,20 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
 
 | Method | Path | What it does |
 |---|---|---|
-| `GET` | `/api/v1/events` | Events, newest first, 50 per page (`honeypot_id`, `event_type`, `src_ip`, `country`, `since`, `until`, `include_ignored`, `page`) |
+| `GET` | `/api/v1/events` | Events, newest first, 50 per page (`honeypot_id`, `event_type`, `src_ip`, `country`, `city`, `asn`, `company_id`, `since`, `until`, `include_ignored`, `page`). Each carries `severity` (`internal`, `login`, `scan`), `country_code`, `city`, `asn` and `as_name` |
 | `GET` | `/api/v1/events/export` | The same filters as CSV or JSON |
+| `GET` | `/api/v1/events/attackers` | One entry per source address, 50 per page: the event filters plus `sort` (`events`, `honeypots`, `last_seen`), `min_honeypots`, `min_companies` |
+| `GET` | `/api/v1/events/providers` | The ten networks most events came from (`company_id`, `since`, `until`) |
+| `GET` | `/api/v1/blocklists` | Every visible company's blocklist settings, and whether sharing is on |
+| `PUT` | `/api/v1/blocklists/{company_id}` | Set one: `enabled`, `min_events`, `min_honeypots`, `window_days`, `include_scans` |
+| `POST` | `/api/v1/blocklists/{company_id}/url` | A new secret download address, returned this once; the old one stops working |
+| `GET` | `/api/v1/blocklists/{company_id}/addresses` | What is on it now (a preview while it is off) |
+| `PUT` | `/api/v1/blocklists/sharing` | Share addresses between companies (superadmin) |
 | `GET` | `/api/v1/events/ignored` | Ignored sources |
 | `POST` | `/api/v1/events/ignored` | Ignore an address or network |
 | `DELETE` | `/api/v1/events/ignored/{id}` | Stop ignoring it |
 | `GET` | `/api/v1/dashboard/trends` | The Dashboard's daily trend numbers |
-| `GET` | `/api/v1/dashboard/map` | The Map: located sources with coordinates and counts, top countries, busiest internal sources |
+| `GET` | `/api/v1/dashboard/map` | The Map: located sources with coordinates and counts, top countries, busiest internal sources (`range`: `1h`, `24h`, `7d`, `30d`, `all`; `company_id`) |
 | `GET` | `/api/v1/search?q=` | The header search: honeypots, companies, tasks, rules, users |
 
 ### 📅 Scheduling and maintenance windows
@@ -247,6 +254,10 @@ companies and honeypots it can see.
 | `POST` | `/api/v1/notifications/rules/{id}/test` | Send a test message |
 | `GET` | `/api/v1/notifications/history` | Your last 200 sends, including muted ones |
 
+A rule's [unusual activity](Notifications#-unusual-activity) switches are
+`notify_on_internal_source`, `notify_on_event_spike` and
+`notify_on_multi_honeypot` (with `multi_honeypot_count`).
+
 A channel token (Telegram, Pushover, ...) is write-only: responses only
 say `has_channel_token`, and leaving it out of an edit keeps it.
 
@@ -276,7 +287,7 @@ say `has_channel_token`, and leaving it out of an edit keeps it.
 | `GET` / `PATCH` | `/api/v1/settings/checks` | Timeouts and background-check intervals |
 | `GET` / `PATCH` | `/api/v1/settings/retention` | How long each kind of history is kept (`null` = forever) |
 | `GET` / `PATCH` | `/api/v1/settings/sign-in-policy` | Session length, inactivity, lockout, required second factor, confirming before sensitive actions; `GET` also lists the accounts without a second factor. The allowed networks are read-only (`/api/v1/settings`) |
-| `GET` / `PUT` | `/api/v1/settings/geoip` | GeoIP source; the URLs are write-only |
+| `GET` / `PUT` | `/api/v1/settings/geoip` | GeoIP source and the provider database (`asn_url`, `""` removes it); the URLs are write-only |
 | `POST` | `/api/v1/settings/geoip/refresh` | Download the database now |
 | `GET` / `PUT` | `/api/v1/settings/mac-vendors` | MAC manufacturer list source |
 | `POST` | `/api/v1/settings/mac-vendors/refresh` | Download the list now |
@@ -286,6 +297,11 @@ say `has_channel_token`, and leaving it out of an edit keeps it.
 | `GET` / `PUT` | `/api/v1/backup/auto` | Automatic backup settings |
 | `POST` | `/api/v1/backup/auto/run` | Make an automatic backup now |
 | `GET` / `DELETE` | `/api/v1/backup/auto/files/{name}` | Download or delete a stored backup |
+
+> [!NOTE]
+> `GET /api/blocklist/<token>.txt` is the one address under `/api/` that
+> takes no bearer token: [firewalls](Events-and-Attackers#-the-blocklist)
+> download the list from it, and the token is in the address.
 
 ## 📡 Self-registration: `POST /api/inform`
 

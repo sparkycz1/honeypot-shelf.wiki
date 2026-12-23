@@ -21,7 +21,8 @@ the actual wording last:
    kind first, then check as many as apply. A superadmin can pick any
    company/honeypot; anyone else only ones they already have access to
    — checked server-side, not just by what the picker offers.
-2. **Why** — which of the three events fire it, each independently:
+2. **Why** — which events fire it, each independently (more of them in the
+   sections below):
    - **New alert** — every newly ingested OpenCanary event.
    - **Becomes unavailable** — continuously unreachable for at least
      *this rule's own* threshold (minutes).
@@ -125,6 +126,26 @@ only with "Also mute new-alert notifications" set. A warranty is
 announced once per rule and recorded end date, so a renewed warranty is
 announced again when its own time comes, and only to rule owners who
 may write the honeypot.
+
+## 🚨 Unusual activity
+
+Three more switches, all off by default, looked at every two minutes
+(`app.services.unusual_events`):
+
+| Event | Sent when |
+| --- | --- |
+| An attack from inside the network | an internal address touched a honeypot. Sent with **high priority** in email, ntfy, Gotify and Pushover; a webhook gets `"priority": "high"` |
+| Far more events than usual | a honeypot had at least 50 events in the last hour and five times its usual number for an hour, measured over up to a week. It needs a day of history first |
+| One address on several honeypots | an address reached at least the number of honeypots you set (3 by default) within a day. Only honeypots of *this rule* count, so a rule never hints at another company's |
+
+- **Told once.** The same news comes again only after a day of quiet.
+  Everything new in one look goes into one message per honeypot.
+- Events from ignored sources never count.
+- They are security signals: only a [maintenance window](#-maintenance-windows)
+  with *Also mute new-alert notifications* mutes them. An attack that is
+  still going on after the window is announced then.
+- An address on several honeypots is muted only when all of them are in
+  such a window.
 
 ## 📱 Push and chat channels
 

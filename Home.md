@@ -72,9 +72,11 @@ flowchart LR
 |---|---|
 | 📊 **Dashboard** | Honeypots reporting or silent, SSH reachable, pending updates, events per day and per alert type — each account arranges its own |
 | 🍯 **Honeypots** | Overview, monitoring charts, activity, history, updates with rollback, browser SSH terminal, logs, OpenCanary module editor, MAC address, watched files, hardware and warranties, compare two, bulk actions, tags, saved views, CSV/JSON export |
-| 📋 **Events** | Every alert across the fleet with filters and export; *ignored sources* for expected visitors |
-| 🗺️ **Map** | Where attacks come from, on a zoomable world map (GeoIP) |
-| 🔔 **Notifications** | Self-service rules: email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack, Teams |
+| 📋 **Events** | Every alert across the fleet, coloured by how serious it is, with filters and export; *ignored sources* for expected visitors |
+| 🎯 **Attackers** | [One row per address](Events-and-Attackers#-attackers): what it did, on how many honeypots and companies, from which provider |
+| 🧱 **Blocklist** | [A list of attackers](Events-and-Attackers#-the-blocklist) a company's firewall downloads by itself; off by default |
+| 🗺️ **Map** | Where attacks come from, on a zoomable world map (GeoIP); click a dot to see its events |
+| 🔔 **Notifications** | Self-service rules, including [unusual activity](Notifications#-unusual-activity): email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack, Teams |
 | 🌱 **Initialize** | Provision a fresh device into a honeypot, live |
 | ⏱️ **Scheduling** | Cron tasks per time zone, maintenance windows, a calendar |
 | 🏢 **Companies** | Each company's honeypots, users and syslog target |
@@ -109,6 +111,9 @@ flowchart LR
 - **Impersonate**: a superadmin can sign in as a non-superadmin account
   for support, with safeguards and a full audit trail — see
   [Authentication & RBAC](Authentication-RBAC#impersonate-a-superadmin-signing-in-as-another-account).
+- **The blocklist is off by default** and covers a company's own
+  honeypots. Only a superadmin can switch on sharing addresses between
+  companies, and a company's name never goes with them.
 - **GeoIP happens once, at write time, for public addresses only**, from
   a MaxMind-format database the app downloads itself (never bundled).
   Internal addresses show as *internal network*.
