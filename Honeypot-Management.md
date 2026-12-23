@@ -37,6 +37,36 @@ The SSH management layer comes from the sister project
 called a machine; the rest of this page is about what is specific to
 honeypots.
 
+## 🚦 What needs attention
+
+One place in the code (`app.services.attention`) decides what is wrong
+with a honeypot. The Dashboard's **Needs attention** list, the honeypot
+list and `GET /api/v1/attention` all read it, so they always agree.
+
+![Honeypot list, problems first](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/honeypots.png)
+
+| | Problem | Means |
+|---|---|---|
+| 🔴 | **The SSH host key changed** | reinstalled, or somebody in between ([below](#-when-a-honeypots-ssh-host-key-changes)) |
+| 🔴 | **SSH does not answer** | the last reachability check failed |
+| 🔴 | **OpenCanary stopped reporting** | its log was not read lately |
+| 🟡 | **Host key not confirmed**, **never reported** | setup is not finished |
+| 🟡 | **A disk will be full within a week** | from the disk forecast |
+| 🟡 | **A system service failed** | a systemd unit is down |
+| 🟡 | **The SSH account is missing something** | the readiness check found a gap |
+| 🟡 | **Security updates**, **a reboot**, **failed update check** | shown only to those who may write to the honeypot |
+
+- **Colour means a problem.** A honeypot that is fine shows a quiet dot; a
+  Dashboard tile turns red or amber only when it counts something wrong,
+  and clicking it opens exactly those honeypots.
+- **The list shows problems first**, then goes by name. Its status filter
+  (`/honeypots?status=problem`, `silent`, `unreachable`, `security`, ...)
+  is kept by saved views and by the inventory export. *Needs attention*
+  there leaves out a disk filling up, a failed service and an incomplete
+  account: those are worked out one honeypot at a time.
+- **"I know about this one"**: an acknowledged honeypot leaves the list of
+  problems until it recovers or the time you chose passes.
+
 ## 🔑 When a honeypot's SSH host key changes
 
 Every connection checks the server's key against the pinned fingerprint
@@ -396,7 +426,7 @@ limit).
   / `.delete`. API: `POST /api/v1/honeypots/{id}/notes`,
   `DELETE .../notes/{note_id}`.
 - **Inventory export** (`/honeypots/inventory.csv`) is a read-only report
-  of every honeypot matching the list's current search and tags — unlike
+  of every honeypot matching the list's current search, tags and status — unlike
   `/honeypots/config/export`, which is the structural import/export
   round trip. Audited as `honeypot.inventory_export`.
 - **Whose tags are offered**: the filter and the suggestions list only
@@ -651,6 +681,12 @@ happened.
   tinted. Small panels (a status badge, the update panel) are marked
   `data-flash-swap`: the same, plus a brief highlight when their text
   changed.
+- **A refresh changes only what differs.** Panels without charts are
+  *morphed* (htmx `innerMorph` / `outerMorph`): the focus, a selection and
+  an opened box stay. Panels with charts are still replaced, because
+  `monitoring-chart.js` sets up new nodes.
+- **Counts are drawn as steps** with whole numbers (events per day,
+  honeypots reporting, uptime): there is nothing between two counts.
 - **A click that fails says so** in the corner of the page
   (`request-errors.js`). Background refreshes stay silent and try again.
 - **The honeypot list's bulk bar** shows once a row is ticked

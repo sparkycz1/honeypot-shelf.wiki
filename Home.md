@@ -70,8 +70,8 @@ flowchart LR
 
 | | |
 |---|---|
-| 📊 **Dashboard** | Honeypots reporting or silent, SSH reachable, pending updates, events per day and per alert type — each account arranges its own |
-| 🍯 **Honeypots** | Overview, monitoring charts, activity, history, updates with rollback, browser SSH terminal, logs, OpenCanary module editor, MAC address, watched files, hardware and warranties, compare two, bulk actions, tags, saved views, CSV/JSON export |
+| 📊 **Dashboard** | [What needs attention](Honeypot-Management#-what-needs-attention), worst first; counts that turn red only for a problem and open what they count; events per day and per alert type — each account arranges its own |
+| 🍯 **Honeypots** | Overview, monitoring charts, activity, history, updates with rollback, browser SSH terminal, logs, OpenCanary module editor, MAC address, watched files, hardware and warranties, compare two, bulk actions, tags, status filter, saved views, CSV/JSON export |
 | 📋 **Events** | Every alert across the fleet, coloured by how serious it is, with filters and export; *ignored sources* for expected visitors |
 | 🎯 **Attackers** | [One row per address](Events-and-Attackers#-attackers): what it did, on how many honeypots and companies, from which provider |
 | 🧱 **Blocklist** | [A list of attackers](Events-and-Attackers#-the-blocklist) a company's firewall downloads by itself; off by default |

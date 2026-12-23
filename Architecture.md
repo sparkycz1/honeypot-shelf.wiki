@@ -233,6 +233,23 @@ project's own wiki for the exhaustive version. Specifically:
 **Deliberately out of scope**: no AI assistant, no user-definable
 roles.
 
+### 🎨 Theme and accessibility
+
+- **Three themes**: dark (the default), light, and *system*, which follows
+  the operating system. Chosen in the header, on My account or over the
+  API, and kept on the account (`User.theme`, `app.services.ui_theme`).
+- **One palette, two values.** Every `--color-*` variable in `style.css` is
+  `light-dark(<light>, <dark>)`; `data-theme` on `<html>` only sets
+  `color-scheme`. A new colour needs both values and nothing else.
+- **Contrast** meets WCAG AA (4.5:1 for text). Red and green *text* uses
+  `--color-danger-text` and `--color-ok-text`; the brand red and green are
+  for borders and fills.
+- **Keyboard and screen readers**: a "skip to content" link, a visible
+  focus ring, targets of at least 24 px, a name on every control and
+  table column, and one heading of level 1 per page. The one exception is
+  Swagger UI on `/api`, a third-party page with its own structure.
+- Checked with axe-core over every page in both themes (2026-12).
+
 ### Secrets at rest
 
 Every `*_encrypted` column is **AES-256-GCM** — a fresh random nonce

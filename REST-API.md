@@ -99,7 +99,8 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 
 | Method | Path | What it does |
 |---|---|---|
-| `GET` | `/api/v1/honeypots` | List honeypots you may see (`?tag=`, `&tag_mode=and`) |
+| `GET` | `/api/v1/honeypots` | List honeypots you may see (`?tag=`, `&tag_mode=and`; `?status=` one of `problem`, `reporting`, `silent`, `unreachable`, `updates`, `security`, `reboot`, the last three only among honeypots you may write; anything else gets 422) |
+| `GET` | `/api/v1/attention` | [What needs attention](Honeypot-Management#-what-needs-attention): one entry per problem (`problem`, `severity`, `honeypots`), worst first |
 | `POST` | `/api/v1/honeypots` | Add a honeypot |
 | `GET` | `/api/v1/honeypots/{id}` | One honeypot: facts, status, hardware, disk forecast |
 | `PUT` | `/api/v1/honeypots/{id}` | Edit it |
@@ -280,12 +281,13 @@ say `has_channel_token`, and leaving it out of an edit keeps it.
 
 | Method | Path | What it does |
 |---|---|---|
-| `GET` | `/api/v1/account` | Who the token belongs to, and its access |
+| `GET` | `/api/v1/account` | Who the token belongs to, its access, language and `theme` |
 | `POST` | `/api/v1/account/locale` | Change your UI language |
+| `POST` | `/api/v1/account/theme` | Colour theme: `{"theme": "dark"}`, `"light"` or `"system"` |
 | `GET` | `/api/v1/locales` | Available languages |
-| `GET` / `POST` / `DELETE` | `/api/v1/account/saved-views[/{id}]` | Saved honeypot-list views |
+| `GET` / `POST` / `DELETE` | `/api/v1/account/saved-views[/{id}]` | Saved honeypot-list views (`q`, `tag`, `tag_mode`, `status`) |
 | `GET` / `POST` / `DELETE` | `/api/v1/account/saved-log-views[/{id}]` | Saved Logs-tab views |
-| `GET` / `PUT` | `/api/v1/account/dashboard-layout` | Your Dashboard's section order |
+| `GET` / `PUT` | `/api/v1/account/dashboard-layout` | Your Dashboard's section order (`attention`, `overview`, `companies`, `trend`, `types`, `recent`) |
 
 ### 👑 Superadmin only
 
