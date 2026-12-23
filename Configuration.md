@@ -38,7 +38,7 @@ Honeypot Shelf is configured in two places, on purpose:
 | `APP_BIND_ADDRESS` | `0.0.0.0` | Host interface for that port; `127.0.0.1` keeps it local to a proxy on the same host |
 | `TRUSTED_PROXY_IPS` | `*` | Proxies whose `X-Forwarded-Proto` is believed (needed for passkeys and OIDC behind TLS) |
 | `TRUST_FORWARDED_FOR` | `false` | Also believe `X-Forwarded-For` for the client IP — only after narrowing `TRUSTED_PROXY_IPS` to your proxy |
-| `APP_ENV` | `development` | Set `production` behind TLS: cookies become `Secure` and HSTS is sent |
+| `APP_ENV` | `development` | Set `production` behind TLS: cookies become `Secure` with a `__Host-` name and HSTS is sent |
 | `DOMAIN`, `ACME_EMAIL` | — | Only for the bundled [Caddy](Reverse-Proxy-Caddy): your public name and the Let's Encrypt contact |
 
 ### 💽 Database and Redis
@@ -107,7 +107,7 @@ Administration → **Settings**, superadmin only. Every change is audited.
 |---|---|
 | **General** | The app's own SSH identity: rotate it, push it to every honeypot |
 | **Checks & retention** | How often honeypots are pinged, polled for events, sampled and refreshed, timeouts and concurrency — and how long events, audit entries, trends, update runs, monitoring samples and notification history are kept |
-| **Security** | Sign-in policy (session lifetime, lockout, network allowlist), verifying the audit log's hash chain, opt-in terminal session recording |
+| **Security** | Sign-in policy (session lifetime, inactivity, required second factor, confirming before sensitive actions, lockout, network allowlist), verifying the audit log's hash chain, opt-in terminal session recording |
 | **Integrations** | Syslog for the audit log, LDAP, OIDC single sign-on, SMTP for email notifications, the MAC-address manufacturer list |
 | **GeoIP** | Download address(es) of a MaxMind-format database for the [Map](Honeypot-Management#-geoip-and-the-map-page) |
 | **VPN** | NetBird or WireGuard for reaching honeypots behind NAT |

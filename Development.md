@@ -206,9 +206,14 @@ Most examples online are for htmx 2. What differs here:
 | attributes are inherited | only with `:inherited`, e.g. `hx-target:inherited` |
 | a new request replaces the running one | it waits; `hx-sync="replace"` for search boxes |
 
-The settings are in `base.html`. debcontrol is still on htmx 2, so
-`htmx-events.js` repeats the events the shared `monitoring-chart.js` needs
-under their old names.
+The settings are in `base.html`. Expressions in attributes (`hx-on:`, `js:`, a
+filter in `hx-trigger`) are switched off, and the browser refuses HTML
+strings from scripts
+([Trusted Types](Architecture#-security-model)).
+
+A script that fetches something by itself sends `X-Background-Refresh: 1`,
+so it doesn't keep an unused page signed in. htmx requests triggered by a
+timer, a page load or a live update get it automatically.
 
 ## Error texts
 

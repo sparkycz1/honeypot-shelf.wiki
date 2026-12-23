@@ -275,6 +275,7 @@ say `has_channel_token`, and leaving it out of an edit keeps it.
 | `GET` | `/api/v1/settings` | Current settings (no secrets); `timescaledb` holds the TimescaleDB version and compression ages, `null` on PostgreSQL |
 | `GET` / `PATCH` | `/api/v1/settings/checks` | Timeouts and background-check intervals |
 | `GET` / `PATCH` | `/api/v1/settings/retention` | How long each kind of history is kept (`null` = forever) |
+| `GET` / `PATCH` | `/api/v1/settings/sign-in-policy` | Session length, inactivity, lockout, required second factor, confirming before sensitive actions; `GET` also lists the accounts without a second factor. The allowed networks are read-only (`/api/v1/settings`) |
 | `GET` / `PUT` | `/api/v1/settings/geoip` | GeoIP source; the URLs are write-only |
 | `POST` | `/api/v1/settings/geoip/refresh` | Download the database now |
 | `GET` / `PUT` | `/api/v1/settings/mac-vendors` | MAC manufacturer list source |
@@ -308,6 +309,10 @@ The bearer is either the shared `INFORM_TOKEN` from
 write access (not read-only, not limited to companies — a new honeypot
 belongs to no company yet). A refused attempt is audited.
 
+A device announcing itself again replaces its earlier entry. At most 200
+devices wait at a time (`429` beyond that), and one nobody added is
+deleted after 30 days.
+
 ## 🚧 Not in the API
 
 > [!IMPORTANT]
@@ -316,8 +321,8 @@ belongs to no company yet). A refused attempt is audited.
 Secrets, lock-out risk, or nothing a script could sensibly drive:
 
 - the interactive **SSH terminal** and **Logs → Follow live** (WebSockets);
-- **SSH key rotation**, **LDAP/OIDC**, **sign-in policy**, **SMTP** and
-  the **audit log syslog** settings;
+- **SSH key rotation**, **LDAP/OIDC**, the sign-in policy's **allowed
+  networks**, **SMTP** and the **audit log syslog** settings;
 - the readiness "Fix it" flow's one-time root password;
 - **VPN** settings (NetBird, WireGuard): a setup key is a secret, and a
   wrong setting cuts the app off from every honeypot behind the VPN;

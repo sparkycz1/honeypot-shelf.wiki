@@ -58,10 +58,9 @@ write-tier — hidden from nav and `403` if reached directly.
 Unchanged in mechanism from debcontrol — `UserSession` rows (not signed
 cookies), self-service TOTP with recovery codes, WebAuthn/passkeys,
 per-user API tokens (prefixed `hhpat_`) scoped to whatever the owning
-account currently permits, the same per-IP login rate limiter. One
-simplification: **no per-role mandatory TOTP** (there are no roles) —
-TOTP/passkeys are purely self-service; a fleet-wide "require 2FA"
-toggle would live on `AppSettings` instead.
+account currently permits, the same per-IP login rate limiter. There are
+no roles, so a mandatory second factor isn't set per role but
+[for the whole instance](#sign-in-policy-settings--security).
 
 - **Codes work once.** An authenticator code, or any older one, is refused
   after it was used (`User.totp_last_step`); so is a recovery code.
@@ -102,9 +101,16 @@ superadmin is impersonating the account; API tokens are unaffected.
 
 Superadmins set, on Settings → Security:
 
-- **Sign out after inactivity** (default 720 minutes) and **maximum
-  session length** (default 720 hours) — the sliding idle window and the
-  absolute cap every `UserSession` gets.
+- **Sign out after inactivity** (on, 720 minutes by default; can be
+  switched off) and **maximum session length** (default 720 hours) — the
+  sliding idle window and the absolute cap every `UserSession` gets. See
+  [what counts as activity](#what-counts-as-activity).
+- **Require a second factor** — from nobody (default), superadmins,
+  superadmins and everyone with write access, or everyone. See
+  [below](#required-second-factor).
+- **Ask for the password or passkey again before sensitive actions** (off
+  by default) and after how many minutes. See
+  [below](#confirming-before-sensitive-actions).
 - **Failed attempts before lockout** (default 5) and **lockout duration**
   (default 15 minutes) — wrong passwords or second-factor codes in a row
   on one account. The per-IP rate limit (30 sign-in attempts per 5
@@ -119,8 +125,56 @@ Superadmins set, on Settings → Security:
   `TRUSTED_PROXY_IPS` (and `TRUST_FORWARDED_FOR`) first.
 
 The policy is cached in each process for 10 s; a save applies at once in
-the process that handled it. `GET /api/v1/settings` reports it (read-only —
-a wrong allowlist would lock every API token out too).
+the process that handled it. The API reads and changes it at
+`/api/v1/settings/sign-in-policy`, except the allowed networks: a wrong
+list would lock every API token out too.
+
+#### What counts as activity
+
+Loading a page, saving a form, and also typing, clicking or scrolling on
+a page that loads nothing (`session-idle.js` tells the server about it).
+In a terminal, anything typed **or printed** counts, so a long upgrade
+isn't cut off, but an idle prompt is.
+
+A panel refreshing itself does **not** count, so a page left open signs
+out. Shortly before, the page says so and offers *Stay signed in*; the
+time is shared by all open tabs. Afterwards the browser leaves for the
+sign-in page, so no customer data stays on an abandoned screen.
+
+#### Required second factor
+
+An authenticator app or a passkey, either is enough. Whoever has neither
+is sent to set one up at their next click and can't use anything else
+until then. Their API tokens and open connections are refused too. The
+Security tab lists the accounts that have no second factor yet; look at it
+before you switch the rule on.
+
+> [!NOTE]
+> Accounts signing in through **OIDC** are exempt: Honeypot Shelf offers
+> them no second factor of its own. Turn it on at the provider.
+
+#### Confirming before sensitive actions
+
+When the last proof of identity is older than the set number of minutes
+(15 by default), these ask for the password or passkey again:
+
+- opening a **terminal**;
+- deleting a **honeypot, company or user**;
+- creating or changing **accounts**, resetting a password, *Sign in as*;
+- **sign-in settings**: this policy, LDAP, OIDC, your passkeys,
+  authenticator app, API tokens and SSH keys;
+- rotating the app's **SSH key**, and **full backups** including the
+  automatic ones.
+
+A stolen session or an unlocked computer is then not enough. A page opens
+right after confirming; a form is **not** kept, so start that action
+again. Switching the setting on asks you to confirm once yourself.
+
+> [!WARNING]
+> With **OIDC** the provider has to say when the person last signed in
+> there (the standard `auth_time` claim, requested with `max_age=0`). One
+> that doesn't can't confirm anything, and its accounts would be shut out
+> of these actions.
 
 WebAuthn's origin check and OIDC's `redirect_uri` both need
 `request.url.scheme` to be correct — behind a TLS-terminating reverse

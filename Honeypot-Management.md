@@ -367,6 +367,8 @@ limit).
   of every honeypot matching the list's current search and tags — unlike
   `/honeypots/config/export`, which is the structural import/export
   round trip. Audited as `honeypot.inventory_export`.
+- **Whose tags are offered**: the filter and the suggestions list only
+  tags on honeypots you can see; another company's tag names stay hidden.
 - **Bulk tags**: `POST /honeypots/bulk/tags/add` and `/remove` from the bar
   under the list; honeypots the account may only read are skipped.
 - **Saved log views** (`SavedLogView`, `app.services.saved_log_views`) keep

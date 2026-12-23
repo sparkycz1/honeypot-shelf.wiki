@@ -171,13 +171,22 @@ project's own wiki for the exhaustive version. Specifically:
   `/static/...?v=<content hash>` — and served `immutable`; a bare
   `/static/` URL must revalidate, so an upgrade never pairs new HTML with
   a stale stylesheet or script.
+- **Trusted Types**: the browser refuses to turn a string into HTML or
+  script (`innerHTML` and the like) anywhere but in the two places
+  `static/js/trusted-types.js` lets through, both of which only parse.
+  Enforced on every page except `/api` (Swagger UI). htmx's own expression
+  evaluation is switched off (`static/js/htmx-hardening.js`).
+- **Cookie names**: with `APP_ENV=production` the session, sign-in and
+  CSRF cookies carry the `__Host-` prefix, so a neighbouring subdomain or
+  a plain-HTTP page can't set or overwrite them.
 - **Requests from other sites**: next to the CSRF token, a write the
   browser marks as started by another site or subdomain
   (`Sec-Fetch-Site`) is refused with a 403. `/api/` is exempt: it needs a
   bearer token no other site can make a browser send.
 - **Open terminals and followed logs** re-check the account every 30
   seconds and close once it is signed out, deactivated or may no longer
-  write to that honeypot.
+  write to that honeypot. The session's idle timeout closes them too,
+  unless something was typed or printed in the terminal.
 - **WebSockets** (terminal, Logs' live follow, Initialize, live updates) authenticate by hand
   (`app.auth.middleware` doesn't run for them) and refuse a handshake
   whose `Origin` names another host (`app.auth.websocket_origin`) — the
