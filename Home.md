@@ -79,7 +79,8 @@ flowchart LR
 | 🧱 **Blocklist** | [A list of attackers](Events-and-Attackers#-the-blocklist) a company's firewall downloads by itself; off by default |
 | 🗺️ **Map** | Where attacks come from, on a zoomable world map (GeoIP); click a dot to see its events |
 | 🔔 **Notifications** | Self-service rules, including [unusual activity](Notifications#-unusual-activity): email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack, Teams. Plus [weekly or monthly reports](Notifications#-regular-reports) by e-mail |
-| 🎭 **OpenCanary templates** | [Turn honeypots into a NAS, a Windows server, a printer or a Linux web server](Honeypot-Management#-opencanary-templates) in one step |
+| 🎭 **OpenCanary templates** | [Turn honeypots into a NAS, a mail server, a camera or one of 11 other devices](Honeypot-Management#-opencanary-templates) in one step, then tune each |
+| 👗 **Skins** | [Fake sign-in pages and banners](Honeypot-Management#-skins) for the decoy services, with previews |
 | 🌱 **Initialize** | Provision a fresh device into a honeypot, live |
 | ⏱️ **Scheduling** | Cron tasks per time zone, maintenance windows, a calendar |
 | 🏢 **Companies** | Each company's honeypots, users and syslog target |

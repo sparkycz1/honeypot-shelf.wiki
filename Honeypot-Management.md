@@ -179,12 +179,32 @@ path instead there (see [Initialize](Honeypot-Initialize)'s own
 
 **The OpenCanary module editor** is a category-by-category form over
 every OpenCanary module (FTP, HTTP(S), SSH, Telnet, databases, RDP,
-VNC, SIP, SNMP, NTP, TFTP, Git, LLMNR, a TCP banner listener, portscan,
+VNC, SIP, SNMP, NTP, TFTP, Git, LLMNR, four plain TCP ports, portscan,
 Samba). Saving re-reads the live config, merges the form in, writes it
 back, restarts `opencanary`. No module is ever force-enabled by
 Initialize or this editor's own defaults. Every successful save also
 tags the honeypot with its now-enabled modules — a manually-added tag
 survives every future save.
+
+![The Config tab with a template filled in](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/honeypot-config.png)
+
+**Template, then your own changes.** *Start from a template* fills the
+form in and writes nothing. Add a service, move a port, choose another
+[skin](#-skins), then save. From then on the tab says which template the
+honeypot is based on and lists what differs from it.
+
+**Checked before anything is written.** OpenCanary does not start when
+its configuration is wrong, and then the honeypot sees nothing. A save is
+refused, with the form kept as you filled it in, when:
+
+- two services use the same port, or a port is not 1 to 65535,
+- a service would take the port you manage the honeypot over,
+- the version text of SSH, MySQL or SQL Server is one OpenCanary rejects.
+
+> [!NOTE]
+> OpenCanary compares the ports of switched-off services too. The app
+> moves those out of the way (to 20001 and up) by itself; the editor
+> still offers their usual port.
 
 > [!TIP]
 > Everything on the Config tab is in the REST API:
@@ -195,34 +215,82 @@ survives every future save.
 ## 🧩 OpenCanary templates
 
 A honeypot that answers as a printer *and* as MongoDB fools nobody. A
-template switches on the services one kind of device really has and
-switches every other decoy service off. Honeypots → menu → **OpenCanary
-templates** *(read + write access)*: pick a template, tick any number of
-honeypots, apply.
+template switches on the services one kind of device really has, gives
+each a fitting [skin](#-skins) and switches every other decoy service off.
 
 ![OpenCanary templates](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/opencanary-templates.png)
 
-| Template | Services |
-| --- | --- |
-| **NAS** | FTP, SSH, HTTP with a NAS sign-in page, Samba |
-| **Windows server** | HTTP as IIS, Samba, MS SQL, RDP |
-| **Printer** | FTP, Telnet, HTTP, SNMP, raw printing on port 9100 |
-| **Linux web server** | SSH, HTTP as Apache, MySQL, Redis |
+| Template | Services | Where it fits |
+| --- | --- | --- |
+| **NAS** | FTP, SSH, HTTP, Samba | an office of any size |
+| **Windows server** | HTTP as IIS, Samba, MS SQL, RDP, WinRM | a server network |
+| **Windows workstation** | Samba, RDP, VNC | among office computers |
+| **Linux web server** | SSH, HTTP(S) as Apache, MariaDB, Redis | a server network |
+| **Mail server** | SSH, webmail, SMTP, submission, IMAP, POP3 | a server network, a DMZ |
+| **Database server** | SSH, web administration, MySQL, MongoDB, Redis, Elasticsearch | a server network |
+| **Developer server** | SSH, source code hosting, Git, Redis, Docker API | a development network |
+| **Virtualisation host** | SSH, HTTP(S) management, VNC console, port 902 | a management network |
+| **Router** | SSH, Telnet, HTTP, SNMP | a branch office, a shop |
+| **Firewall with VPN** | SSH, a remote access portal, SNMP | the edge of the network |
+| **Printer** | FTP, Telnet, HTTP, SNMP, raw printing on 9100 | an office |
+| **IP camera** | SSH, Telnet, HTTP, a video stream (RTSP) | a camera network |
+| **Phone system** | SSH, Telnet, HTTP, SIP, TFTP | a phone network |
+| **Industrial controller** | Telnet, an operator panel, SNMP, Modbus, S7 | a production network |
 
-- Only the services and their ports and banners change. The honeypot's
-  name, ignore lists, port-scan detection, logging and certificates stay.
+### Two ways to use one
+
+- **Many honeypots at once**: Honeypots → menu → **OpenCanary templates**
+  *(read + write access)*. Pick a template, tick the honeypots, apply.
+  Each honeypot is its own background job and the page shows how it went;
+  the list is kept for 90 days.
+- **One honeypot, with changes**: its **Config** tab → *Start from a
+  template*. Nothing is written before you save.
+
+### What changes and what doesn't
+
+- Only services, with their ports, banners and skins. The honeypot's
+  name, ignore lists, logging and certificates stay.
+- **Switch on as well** adds detectors to any template: *port scan
+  detection* and *LLMNR spoofing detection*. Left unticked, they stay as
+  they are on each honeypot.
 - A service on the port **you manage the honeypot over** is left out, and
   the result says so: OpenCanary could not open it.
-- Each honeypot is its own background job. The page shows how each one
-  went; the list is kept for 90 days.
 - A honeypot needs a confirmed host key. OpenCanary restarts on it.
-- Samba needs to be installed on the honeypot for its alerts to appear;
-  [Initialize](Honeypot-Initialize) can do that.
+- Samba and port scan detection need the honeypot prepared by
+  [Initialize](Honeypot-Initialize).
 
-> [!NOTE]
-> Since 0.91.0 the TCP banner service really starts. OpenCanary needs an
-> overall switch for it that the module editor did not set before; saving
-> the Config tab or applying a template sets it.
+## 👗 Skins
+
+A skin is what a decoy service looks like from outside: its sign-in page,
+or the text it introduces itself with. **OpenCanary templates → Skins**
+shows them all with previews; each says whether it comes from
+**OpenCanary** or from **Honeypot Shelf**. You choose one on the Config
+tab, for each service on its own.
+
+![Skins](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/opencanary-skins.png)
+
+| Kind | Services | What a skin is |
+| --- | --- | --- |
+| **Web pages** | HTTP, HTTPS | A whole sign-in page. OpenCanary brings `nasLogin` and `basicLogin`; Honeypot Shelf adds `routerLogin`, `firewallLogin`, `cameraLogin`, `printerLogin`, `webmailLogin`, `intranetLogin`, `wikiLogin`, `databaseLogin`, `gitLogin`, `hypervisorLogin`, `voipLogin` and `scadaLogin` |
+| **Banners** | FTP, SSH, Telnet, MySQL, MS SQL, MongoDB, HTTP proxy, the four TCP ports | Fills in the banner or version, for a TCP port also the usual port. Every value can still be changed; then the list says *Own settings* |
+
+- **Pages travel with the configuration.** A page of ours is copied to
+  `/etc/opencanaryd/skins/` on the honeypot when its configuration is
+  saved, only if it is used, and removed when it no longer is. Pages you
+  put there yourself under another name are left alone.
+- **Every sign-in attempt is reported** with its name and password, and
+  answered with the page's own "wrong password".
+- **They imitate a kind of device, not a brand**: no logos, no makers'
+  names, nothing loaded from anywhere.
+- **HTTP and HTTPS share one Server header.** The skin of HTTP sets it;
+  that of HTTPS only when HTTP is off.
+- **HTTPS gets a neutral certificate** for "localhost". The one
+  OpenCanary makes for itself says "Synology Inc.", which gives any page
+  but the NAS away. A certificate you put there is never touched.
+
+> [!WARNING]
+> OpenCanary 0.9.10's own `basicLogin` lacks a file, so the plain address
+> (`/`) answers with an error 500. Use another page.
 
 ## 🎭 MAC address: looking like another manufacturer's device
 

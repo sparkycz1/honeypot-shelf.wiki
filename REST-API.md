@@ -140,7 +140,7 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | Method | Path | What it does |
 |---|---|---|
 | `GET` | `/api/v1/honeypots/{id}/config` | Read-only root state and every OpenCanary setting with its type, read live over SSH |
-| `PATCH` | `/api/v1/honeypots/{id}/config/opencanary` | Change OpenCanary settings; only the keys you send change, then OpenCanary restarts |
+| `PATCH` | `/api/v1/honeypots/{id}/config/opencanary` | Change OpenCanary settings; only the keys you send change, then OpenCanary restarts. `template` applies a template first, `settings` on top of it; send either or both. A configuration OpenCanary would not start with gets 422 and nothing is written (since 1.1.0) |
 | `PUT` | `/api/v1/honeypots/{id}/config/readonly` | `{"enable": true}` — read-only root from the next boot |
 | `GET` / `PUT` / `DELETE` | `/api/v1/honeypots/{id}/config/mac` | Current and next-boot MAC address; set one; back to the hardware address |
 
@@ -148,6 +148,11 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 # Turn on the FTP decoy on port 2121
 curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
      -d '{"settings": {"ftp.enabled": true, "ftp.port": 2121}}' \
+     https://shelf.example.com/api/v1/honeypots/$ID/config/opencanary
+
+# Turn it into a printer that also has Redis
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"template": "printer", "settings": {"redis.enabled": true}}' \
      https://shelf.example.com/api/v1/honeypots/$ID/config/opencanary
 ```
 
@@ -175,12 +180,13 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
 | `POST` | `/api/v1/honeypots/bulk/tags/add` | Add tags |
 | `POST` | `/api/v1/honeypots/bulk/tags/remove` | Remove tags |
 
-### 🧩 OpenCanary templates
+### 🧩 OpenCanary templates and skins
 
 | Method | Path | What it does |
 |---|---|---|
-| `GET` | `/api/v1/opencanary-templates` | The [templates](Honeypot-Management#-opencanary-templates) and the settings each writes |
-| `POST` | `/api/v1/opencanary-templates/deployments` | Apply one: `template`, `honeypot_ids`. Answers `202`, with how many were `skipped` *(write)* |
+| `GET` | `/api/v1/opencanary-templates` | The [templates](Honeypot-Management#-opencanary-templates) and what each does: `description`, and per service its port, `skin` and settings |
+| `GET` | `/api/v1/opencanary-templates/skins` | The [skins](Honeypot-Management#-skins) by service, with `source` (`opencanary` or `honeypotshelf`) and the `settings` to send to `PATCH …/config/opencanary` |
+| `POST` | `/api/v1/opencanary-templates/deployments` | Apply one: `template`, `honeypot_ids`, and optionally `extras` (`portscan`, `llmnr`) to switch those detectors on as well. Answers `202`, with how many were `skipped` *(write)* |
 | `GET` | `/api/v1/opencanary-templates/deployments` | The newest 50 and how they went *(write)* |
 
 ### 🏢 Companies, fleet-wide actions and update batches

@@ -121,6 +121,25 @@ Retake them when a page visibly changes, and commit the PNGs with the
 change; a new page worth showing goes into `PAGES` in that script
 (`LIGHT_PAGES` and `PHONE_PAGES` for the light theme and a phone).
 
+## Adding a web skin
+
+1. Write the page as `app/opencanary_skins/<name>Login.html`: ASCII, one
+   `<style>` block and no `style=`, nothing loaded from elsewhere, no
+   maker's name. A `post` form with `username` and `password`, and the
+   text for a failed sign-in between `<!--STARTERR-->` and
+   `<!--ENDERR-->`.
+2. Add a `_page(...)` line to `app/ssh/opencanary_skins.py` with the error
+   pages it goes with (`nginx`, `apache`, `iis`, `device`) and its Server
+   header.
+3. Name it: `canary_skins.name.<key>` and `canary_skins.about.<key>` in
+   every locale.
+4. Take its picture: `uv run python -m e2e.skin_previews`.
+   `tests/test_opencanary_skins.py` checks all of this.
+
+A banner skin is one entry in the same file and needs no picture. A new
+template is one `_template(...)` in `app/services/opencanary_templates.py`
+plus `canary_templates.name.*` and `.about.*`.
+
 ## Files shared with debcontrol
 
 The two apps are meant to look and work the same. The files listed in

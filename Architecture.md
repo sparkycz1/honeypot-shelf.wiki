@@ -226,6 +226,10 @@ project's own wiki for the exhaustive version. Specifically:
   OpenCanary config itself is written by root straight next to
   `/etc/opencanaryd/opencanary.conf` and renamed into place (root-owned,
   0644), so it never passes through `/tmp`.
+- **Skin previews** (`/opencanary-templates/skins/…/preview`) answer with
+  a policy of their own: only the page's one style block by its hash,
+  `sandbox`, no form that could be sent. What an attacker can type into
+  is never what an operator can.
 - **Containers**: web/worker/beat/migrate run as an unprivileged user with
   every Linux capability dropped and `no-new-privileges`; only the
   optional VPN sidecar keeps `NET_ADMIN`.
