@@ -250,6 +250,41 @@ roles.
   Swagger UI on `/api`, a third-party page with its own structure.
 - Checked with axe-core over every page in both themes (2026-12).
 
+### 📱 Screen sizes
+
+One layout, checked from 320 px wide phones to 4K, 21:9 and a half of a
+16:9 screen (8:9), in both languages:
+
+| Width | What changes |
+|---|---|
+| up to 640 px | Every table with more than two columns becomes cards: `table-cards.js` copies each column's name into the cells' `data-label`, CSS does the rest. Filters stand two to a row, tabs scroll sideways |
+| up to 900 px | The honeypot list becomes cards; a wide table scrolls inside its own frame, never the page |
+| up to 1140 px | The menu folds behind ☰ |
+| from 2200 px | Charts stand three to a row; pages grow with the screen up to 1600 px (2400 px for wide ones) |
+| 4K (3000 × 1700 and up) | Everything is a quarter larger |
+
+The browser test opens every page at nine sizes and fails when anything
+sticks out (`_assert_fits` in `e2e/test_pages.py`).
+
+<table>
+  <tr>
+    <td width="33%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/phone-dashboard.png" alt="Dashboard on a phone"></td>
+    <td width="33%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/phone-honeypots.png" alt="Honeypot list on a phone"></td>
+    <td width="33%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/phone-events.png" alt="Events on a phone"></td>
+  </tr>
+</table>
+
+### ⚡ Many honeypots
+
+A page over many honeypots reads only what it shows
+([`app/db/honeypot_columns.py`](https://github.com/sparkycz1/honeypot-shelf/blob/main/app/db/honeypot_columns.py)):
+`without_details()` leaves out the inventories (disks, packages, ...),
+`names_only()` is for pickers, `honeypot_of(...)` for events and packages.
+Reading something left out raises at once. Companies never load their
+honeypots unless asked to. `tests/test_page_budgets.py` opens the pages
+with 300 honeypots and fails when one makes more queries or parses more
+stored JSON than its budget.
+
 ### Secrets at rest
 
 Every `*_encrypted` column is **AES-256-GCM** — a fresh random nonce

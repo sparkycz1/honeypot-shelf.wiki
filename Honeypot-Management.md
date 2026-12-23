@@ -428,7 +428,8 @@ limit).
 - **Inventory export** (`/honeypots/inventory.csv`) is a read-only report
   of every honeypot matching the list's current search, tags and status — unlike
   `/honeypots/config/export`, which is the structural import/export
-  round trip. Audited as `honeypot.inventory_export`.
+  round trip (importing is for superadmins: it creates companies and
+  honeypots). Audited as `honeypot.inventory_export`.
 - **Whose tags are offered**: the filter and the suggestions list only
   tags on honeypots you can see; another company's tag names stay hidden.
 - **Bulk tags**: `POST /honeypots/bulk/tags/add` and `/remove` from the bar
@@ -453,6 +454,11 @@ limit).
   at query time, since a honeypot can belong to several.
 - **`CompanySnapshot`** — one row per company per day, backing the
   Dashboard's trend charts.
+
+> [!NOTE]
+> **Sharing a honeypot doesn't introduce the companies to each other.** An
+> account sees, on pages, in exports and over the API, only those of a
+> honeypot's companies it belongs to itself (`app.auth.scope.companies_shown`).
 
 A company's own page can *attach* an already-existing honeypot or
 *grant* an already-existing user access, additively — never detaching
@@ -545,8 +551,8 @@ either one company or "every honeypot" (`company_id` NULL).
   `AuditLogEntry`. Never a honeypot alert. See [Audit Log](Audit-Log).
 - **Per-company** — one target per `Company`, that company's own
   Integrations tab. An alert from a honeypot shared across companies
-  goes to **every** one of its companies' own targets. Never an audit
-  entry.
+  goes to **every** one of its companies' own targets, each naming only
+  the company it was sent for. Never an audit entry.
 - **Fleet-wide** — "All honeypots" → Integrations, not backed by any
   `Company` row. Every honeypot's alerts, **in addition to** the
   per-company target if both are set.
@@ -691,8 +697,11 @@ happened.
   (`request-errors.js`). Background refreshes stay silent and try again.
 - **The honeypot list's bulk bar** shows once a row is ticked
   (`bulk-select.js`, `data-bulk-bar`), with Restart / Shut down / Delete
-  set apart. Under 760 px the table becomes one card per honeypot — CSS
-  only, from each cell's `data-label`.
+  set apart. Up to 900 px wide the table becomes one card per honeypot.
+- **On a phone every wide table turns into cards**, each value under its
+  column's name, and filters stand two to a row. On a 4K or ultrawide
+  screen the pages use the extra width, and text grows on 4K. See
+  [Architecture](Architecture#-screen-sizes).
 
 - **Time range on Monitoring and Activity.** Five presets ending now, plus
   **Custom range** (From/To in the app's time zone). Dragging across any

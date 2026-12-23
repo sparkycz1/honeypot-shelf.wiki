@@ -64,7 +64,9 @@ flowchart LR
   answering; *OpenCanary reporting* is the honeypot software itself
   alive.
 - **Company scoping everywhere.** A user sees only the companies they
-  belong to — on every page, in every export, in the API.
+  belong to — on every page, in every export, in the API. A honeypot
+  shared by two companies doesn't tell either about the other.
+- **On any screen**, from a phone to 4K, dark or light.
 
 ## ✨ What's in the box
 
@@ -89,6 +91,10 @@ flowchart LR
   <tr>
     <td width="50%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/honeypot-activity.png" alt="Activity tab"><br><sub><b>Activity</b> — what one honeypot caught</sub></td>
     <td width="50%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/map.png" alt="Map"><br><sub><b>Map</b> — where it came from</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/dashboard-light.png" alt="Dashboard in the light theme"><br><sub><b>Light theme</b>, or whatever the system is set to</sub></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/attackers.png" alt="Attackers"><br><sub><b>Attackers</b> — who was behind it</sub></td>
   </tr>
 </table>
 

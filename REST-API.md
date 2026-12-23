@@ -102,13 +102,13 @@ curl -H "$AUTH" -H "Content-Type: application/json" -X POST "$API/maintenance-wi
 | `GET` | `/api/v1/honeypots` | List honeypots you may see (`?tag=`, `&tag_mode=and`; `?status=` one of `problem`, `reporting`, `silent`, `unreachable`, `updates`, `security`, `reboot`, the last three only among honeypots you may write; anything else gets 422) |
 | `GET` | `/api/v1/attention` | [What needs attention](Honeypot-Management#-what-needs-attention): one entry per problem (`problem`, `severity`, `honeypots`), worst first |
 | `POST` | `/api/v1/honeypots` | Add a honeypot |
-| `GET` | `/api/v1/honeypots/{id}` | One honeypot: facts, status, hardware, disk forecast |
+| `GET` | `/api/v1/honeypots/{id}` | One honeypot: facts, status, hardware, disk forecast. `companies` lists only those you belong to (since 1.0.0, in lists, events and exports too) |
 | `PUT` | `/api/v1/honeypots/{id}` | Edit it |
 | `DELETE` | `/api/v1/honeypots/{id}` | Delete it |
 | `GET` | `/api/v1/honeypots/compare?a=&b=` | What differs between two honeypots |
 | `GET` | `/api/v1/honeypots/package-search?q=` | Which honeypots have a package installed (`pkg_source`: apt, flatpak, snap) |
 | `GET` | `/api/v1/honeypots/config/export` | Export honeypots (structure only, no secrets) |
-| `POST` | `/api/v1/honeypots/config/import` | Import that export |
+| `POST` | `/api/v1/honeypots/config/import` | Import that export *(superadmin, since 1.0.0: it creates companies and honeypots)* |
 | `GET` | `/api/v1/honeypots/pending` | Honeypots waiting for review after [self-registration](#-self-registration-post-apiinform). Needs write access: a read-only account or token gets 403 (since 0.88.0) |
 | `POST` | `/api/v1/honeypots/pending/{id}/dismiss` | Dismiss one |
 | `GET` | `/api/v1/honeypots/{id}/timeline` | The History tab: notes, update runs, outages, audited actions |

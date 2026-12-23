@@ -97,7 +97,10 @@ see. It also tries a few interactions that need the page's scripts (the
   set (no Postgres/Redis/Celery; tasks a page waits for return a canned
   result). `python -m e2e.serve` also works on its own for looking at a
   change by hand; it prints a `SESSION_TOKEN` for the `session` cookie.
-- A new page: add its path to `PAGES` in `e2e/test_pages.py`.
+- Every page is also opened at nine screen sizes, from a phone to 4K, and
+  fails when something sticks out of the page.
+- A new page: add its path to `PAGES` in `e2e/test_pages.py`, and one that
+  lists many honeypots to `BUDGETS` in `tests/test_page_budgets.py`.
 
 ## Screenshots
 
@@ -115,7 +118,8 @@ uv run python -m e2e.screenshots
 
 `CHROMIUM_PATH=/path/to/chrome` uses a browser already on the machine.
 Retake them when a page visibly changes, and commit the PNGs with the
-change; a new page worth showing goes into `PAGES` in that script.
+change; a new page worth showing goes into `PAGES` in that script
+(`LIGHT_PAGES` and `PHONE_PAGES` for the light theme and a phone).
 
 ## Files shared with debcontrol
 
@@ -192,7 +196,13 @@ retention purge goes through `jobs._delete_in_batches` (oldest first,
 3. If it's a mutation, wrap it with CSRF (`Depends(verify_csrf)` on the
    route, or the router-level `dependencies=[...]` if every route on it
    mutates) and call `app.audit.log_event(...)` after the commit.
-4. Add the equivalent i18n keys to **every** `app/i18n/locales/*.json`
+4. Load honeypots for a list with `without_details()` or `names_only()`
+   ([why](Architecture#-many-honeypots)), and name a honeypot's companies
+   only through `app.auth.scope.companies_shown(user, honeypot)`.
+5. Put `{honeypot_id}` or `{company_id}` in the address where it applies:
+   `tests/test_foreign_company_routes.py` then tries the route as an
+   account of another company by itself, and expects a 404.
+6. Add the equivalent i18n keys to **every** `app/i18n/locales/*.json`
    file if the page has user-facing strings going through `t()`.
 
 ## Working with htmx 4
@@ -234,6 +244,11 @@ an oversight, not a feature — see `app/i18n/__init__.py`'s docstring).
 `key.one` and (in Czech) `key.few` variants next to the plain key, which
 is the form for 0 and for five or more: "1 firma", "3 firmy", "5 firem".
 Never write "honeypot(s)" or "událost(í)".
+
+**Country names** come from the GeoIP database in English. A locale file
+may translate them in its `countries` section (by two-letter code);
+templates call `country_name(request, code, name)`. The API and the audit
+log keep English.
 
 **Czech texts** use formal address (vykání), Czech names for every page
 and tab (Přehled, Nastavení, Inicializace, …), and "událost" for an
