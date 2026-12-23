@@ -188,6 +188,10 @@ project's own wiki for the exhaustive version. Specifically:
   outside the sign-in network allowlist, limited on wrong tokens, and
   `app.core.logging` hides the token in uvicorn's access log. What may be
   on it: [The blocklist](Events-and-Attackers#-the-blocklist).
+- **The preview of a [regular report](Notifications#-regular-reports)** is
+  an e-mail shown as a page, so it brings its own, stricter
+  Content-Security-Policy: nothing but its one style block, allowed by
+  hash. No script, no request to anywhere.
 - **Open terminals and followed logs** re-check the account every 30
   seconds and close once it is signed out, deactivated or may no longer
   write to that honeypot. The session's idle timeout closes them too,

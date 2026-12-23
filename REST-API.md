@@ -58,7 +58,7 @@ under the account's name.
   company-wide actions simply skip it.
 - **JSON in, JSON out.** Times are ISO 8601 in UTC. Exports (`/export`)
   return CSV or JSON, with spreadsheet-formula injection neutralized in
-  CSV.
+  CSV, and are sent as they are read, so their size does not matter.
 - **Long-running work is queued.** Updates, power actions, fact refreshes
   and backups start a background job and return at once; poll the
   matching `GET` (an update run, a batch, the honeypot) for the result.
@@ -174,6 +174,14 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
 | `POST` | `/api/v1/honeypots/bulk/tags/add` | Add tags |
 | `POST` | `/api/v1/honeypots/bulk/tags/remove` | Remove tags |
 
+### 🧩 OpenCanary templates
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/opencanary-templates` | The [templates](Honeypot-Management#-opencanary-templates) and the settings each writes |
+| `POST` | `/api/v1/opencanary-templates/deployments` | Apply one: `template`, `honeypot_ids`. Answers `202`, with how many were `skipped` *(write)* |
+| `GET` | `/api/v1/opencanary-templates/deployments` | The newest 50 and how they went *(write)* |
+
 ### 🏢 Companies, fleet-wide actions and update batches
 
 | Method | Path | What it does |
@@ -253,10 +261,17 @@ companies and honeypots it can see.
 | `GET` / `PUT` / `DELETE` | `/api/v1/notifications/rules/{id}` | Read, edit or delete one |
 | `POST` | `/api/v1/notifications/rules/{id}/test` | Send a test message |
 | `GET` | `/api/v1/notifications/history` | Your last 200 sends, including muted ones |
+| `GET` / `POST` | `/api/v1/notifications/reports` | Your [regular reports](Notifications#-regular-reports), or create one |
+| `GET` / `PUT` / `DELETE` | `/api/v1/notifications/reports/{id}` | Read, replace or delete one |
+| `GET` | `/api/v1/notifications/reports/{id}/data` | Its figures as they would go out now, as JSON |
+| `POST` | `/api/v1/notifications/reports/{id}/send` | Send it now; the outcome is in the history |
 
 A rule's [unusual activity](Notifications#-unusual-activity) switches are
 `notify_on_internal_source`, `notify_on_event_spike` and
 `notify_on_multi_honeypot` (with `multi_honeypot_count`).
+
+A company-limited token sees only the reports about its own companies and
+honeypots, and can't set up one about *everything you can see*.
 
 A channel token (Telegram, Pushover, ...) is write-only: responses only
 say `has_channel_token`, and leaving it out of an edit keeps it.
@@ -302,6 +317,41 @@ say `has_channel_token`, and leaving it out of an edit keeps it.
 > `GET /api/blocklist/<token>.txt` is the one address under `/api/` that
 > takes no bearer token: [firewalls](Events-and-Attackers#-the-blocklist)
 > download the list from it, and the token is in the address.
+
+## 📈 Metrics for Prometheus
+
+`GET /api/v1/metrics` answers in the Prometheus text format. Give the
+scraper a **read-only** token; it sees the honeypots that token sees, and
+nothing is measured over SSH at scrape time.
+
+```yaml
+scrape_configs:
+  - job_name: honeypotshelf
+    metrics_path: /api/v1/metrics
+    scheme: https
+    authorization:
+      credentials: <API token>
+    static_configs:
+      - targets: ["shelf.example.com"]
+```
+
+Every `honeypotshelf_honeypot_*` metric carries the labels `id`,
+`honeypot` and `company`:
+
+| Metric (after `honeypotshelf_honeypot_`) | Meaning |
+|---|---|
+| `up` | answered its last SSH check |
+| `reporting` · `event_poll_timestamp_seconds` | its OpenCanary log is being read; when it was last read |
+| `opencanary_active` | the OpenCanary service runs |
+| `events_24h` | events of the last 24 hours, without ignored sources |
+| `ssh_failures_total` | failed SSH connections (a counter) |
+| `cpu_percent` · `memory_percent` · `load1` · `disk_percent` · `failed_units` · `sample_timestamp_seconds` | the newest monitoring sample |
+| `uptime_seconds` | uptime at the last facts refresh |
+| `pending_updates` · `pending_security_updates` · `reboot_required` | only with write access, like in the web UI |
+
+Without a honeypot: `honeypotshelf_info` (the version),
+`honeypotshelf_honeypots`, and for a superadmin's token
+`honeypotshelf_queue_length`, the background jobs waiting for a worker.
 
 ## 📡 Self-registration: `POST /api/inform`
 

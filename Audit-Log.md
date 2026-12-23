@@ -81,7 +81,8 @@ though nothing else was worth committing.
 Kept `audit_log_retention_days` (Settings → Checks & retention, default
 90) before the daily purge job deletes old entries — `None` means keep
 forever. Exportable as CSV or JSON (`/audit/export`) for archival or
-compliance, with the same spreadsheet-formula-injection guard the REST
+compliance, sent row by row as it is read, so even a very large log
+downloads without filling the memory, with the same spreadsheet-formula-injection guard the REST
 API's own event export uses (a leading `=`/`+`/`-`/`@` gets a defusing
 prefix, since a raw one opens as a live formula in Excel/Sheets).
 

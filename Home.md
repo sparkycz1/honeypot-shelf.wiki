@@ -76,13 +76,14 @@ flowchart LR
 | 🎯 **Attackers** | [One row per address](Events-and-Attackers#-attackers): what it did, on how many honeypots and companies, from which provider |
 | 🧱 **Blocklist** | [A list of attackers](Events-and-Attackers#-the-blocklist) a company's firewall downloads by itself; off by default |
 | 🗺️ **Map** | Where attacks come from, on a zoomable world map (GeoIP); click a dot to see its events |
-| 🔔 **Notifications** | Self-service rules, including [unusual activity](Notifications#-unusual-activity): email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack, Teams |
+| 🔔 **Notifications** | Self-service rules, including [unusual activity](Notifications#-unusual-activity): email, webhook, ntfy, Gotify, Telegram, Discord, Pushover, Mattermost, Slack, Teams. Plus [weekly or monthly reports](Notifications#-regular-reports) by e-mail |
+| 🎭 **OpenCanary templates** | [Turn honeypots into a NAS, a Windows server, a printer or a Linux web server](Honeypot-Management#-opencanary-templates) in one step |
 | 🌱 **Initialize** | Provision a fresh device into a honeypot, live |
 | ⏱️ **Scheduling** | Cron tasks per time zone, maintenance windows, a calendar |
 | 🏢 **Companies** | Each company's honeypots, users and syslog target |
 | 🔎 **Search** | Press `/` anywhere: honeypots, companies, tasks, rules, users |
 | ⚙️ **Settings** | Checks and retention, sign-in policy, LDAP/OIDC/SMTP/syslog, GeoIP, VPN, terminal recording, backups, one-click update |
-| 🌐 **API docs** | Live Swagger UI at `/api` over the [REST API](REST-API) |
+| 🌐 **API docs** | Live Swagger UI at `/api` over the [REST API](REST-API), [metrics for Prometheus](REST-API#-metrics-for-prometheus) |
 
 <table>
   <tr>

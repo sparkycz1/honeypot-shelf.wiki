@@ -20,7 +20,9 @@ the actual wording last:
    sweep, no rule edit needed) or any number of **honeypots** — pick the
    kind first, then check as many as apply. A superadmin can pick any
    company/honeypot; anyone else only ones they already have access to
-   — checked server-side, not just by what the picker offers.
+   — checked server-side, not just by what the picker offers, and again
+   at every send: somebody taken out of a company stops hearing about its
+   honeypots at once (since 0.91.0).
 2. **Why** — which events fire it, each independently (more of them in the
    sections below):
    - **New alert** — every newly ingested OpenCanary event.
@@ -109,7 +111,7 @@ remembers which mount points / units were already announced, so a
 problem is announced again only after it went away and came back, and
 switching the event on while a problem is ongoing sends nothing for it.
 The message names what is concerned (`{details}`). An acknowledged
-honeypot sends none of them. Rules are still managed in the web UI only.
+honeypot sends none of them.
 
 ## 👀 Watched files and warranties
 
@@ -146,6 +148,40 @@ Three more switches, all off by default, looked at every two minutes
   still going on after the window is announced then.
 - An address on several honeypots is muted only when all of them are in
   such a window.
+
+## 📰 Regular reports
+
+A weekly or monthly summary by e-mail that **each user sets up for
+themselves**: Notifications → *New report*. Nobody gets one unasked.
+
+![Notifications with a regular report](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/notifications.png)
+
+| You choose | |
+| --- | --- |
+| What it covers | everything you can see, some companies, or some honeypots |
+| When it comes | every week on a day, or every month on a day, at an hour of your own time zone. On the 31st in a shorter month it comes on the last day |
+| Where it goes | your own address, or up to 5 others |
+| What is in it | events per day, honeypots, attackers, countries, alert types. The totals, attacks from inside the network and honeypots under 99 % availability are always there |
+| Quiet times | *skip it when nothing happened* |
+
+A weekly report covers the seven whole days before it, a monthly one the
+calendar month before it, both compared with the period before that.
+
+- **Preview** shows the e-mail as it would look now; **Send now** sends it
+  whatever the schedule says. Every send is in the delivery history.
+- A report shows only what its owner can see **at the moment it is sent**.
+  Lose access to a company and it leaves the report as well.
+- When older events of the period were already deleted by the
+  [retention](Honeypot-Management#-settings--checks--retention), the
+  report says from which day it is complete.
+- An address that could not be reached is tried twice more, 15 minutes
+  apart. Reports need SMTP set up in Settings → Integrations.
+- One account can have 20 reports.
+
+![A monthly report](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/report.png)
+
+The same is in the [REST API](REST-API#-your-notifications), including the
+figures as JSON.
 
 ## 📱 Push and chat channels
 

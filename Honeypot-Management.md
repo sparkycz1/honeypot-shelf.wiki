@@ -162,6 +162,38 @@ survives every future save.
 > (only the keys you send change), `PUT …/config/readonly` and
 > `…/config/mac` — see [REST API](REST-API#-honeypots).
 
+## 🧩 OpenCanary templates
+
+A honeypot that answers as a printer *and* as MongoDB fools nobody. A
+template switches on the services one kind of device really has and
+switches every other decoy service off. Honeypots → menu → **OpenCanary
+templates** *(read + write access)*: pick a template, tick any number of
+honeypots, apply.
+
+![OpenCanary templates](https://raw.githubusercontent.com/sparkycz1/honeypot-shelf/main/docs/screenshots/opencanary-templates.png)
+
+| Template | Services |
+| --- | --- |
+| **NAS** | FTP, SSH, HTTP with a NAS sign-in page, Samba |
+| **Windows server** | HTTP as IIS, Samba, MS SQL, RDP |
+| **Printer** | FTP, Telnet, HTTP, SNMP, raw printing on port 9100 |
+| **Linux web server** | SSH, HTTP as Apache, MySQL, Redis |
+
+- Only the services and their ports and banners change. The honeypot's
+  name, ignore lists, port-scan detection, logging and certificates stay.
+- A service on the port **you manage the honeypot over** is left out, and
+  the result says so: OpenCanary could not open it.
+- Each honeypot is its own background job. The page shows how each one
+  went; the list is kept for 90 days.
+- A honeypot needs a confirmed host key. OpenCanary restarts on it.
+- Samba needs to be installed on the honeypot for its alerts to appear;
+  [Initialize](Honeypot-Initialize) can do that.
+
+> [!NOTE]
+> Since 0.91.0 the TCP banner service really starts. OpenCanary needs an
+> overall switch for it that the module editor did not set before; saving
+> the Config tab or applying a template sets it.
+
 ## 🎭 MAC address: looking like another manufacturer's device
 
 The Config tab's **MAC address** section (and an optional field on
